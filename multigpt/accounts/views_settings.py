@@ -60,11 +60,27 @@ class SpeechForm(forms.Form):
         required=False,
         empty_label="Standard",
     )
-    stt_language = forms.CharField(
+    stt_language = forms.ChoiceField(
         label="Sprache der Aufnahme",
         required=False,
-        max_length=10,
-        help_text="Sprachcode wie de oder en; leer = das Modell erkennt die Sprache selbst.",
+        choices=speech.STT_LANGUAGES,
+        help_text="Eine feste Sprache erkennt kurze Sätze sicherer; „automatisch“ lässt das Modell "
+        "die Sprache selbst bestimmen.",
+    )
+    silence_check = forms.BooleanField(
+        label="Stille Aufnahmen nicht senden",
+        required=False,
+        help_text="Fast stumme oder sehr kurze Aufnahmen (unter 0,8 s) gehen nicht an die "
+        "Erkennung, die sonst Text wie „Vielen Dank.“ erfindet.",
+    )
+    min_level_db = forms.TypedChoiceField(
+        label="Mindestpegel",
+        coerce=int,
+        required=False,
+        empty_value=SpeechPreference.MinLevel.NORMAL,
+        choices=SpeechPreference.MinLevel.choices,
+        help_text="So laut muss das lauteste Stück der Aufnahme sein. Den eigenen Pegel zeigt der "
+        "Pegeltest oben.",
     )
     tts_model = forms.ModelChoiceField(
         label="Sprachausgabe (Vorlesen)",
@@ -108,7 +124,26 @@ class SpeechForm(forms.Form):
         self.fields["voice"].widget.attrs.update(
             {"list": "voice-suggestions", "autocomplete": "off"}
         )
-        self.fields["stt_language"].widget.attrs.update({"autocapitalize": "none", "size": 6})
+        self.__init_language_data()
+        # Ein früher frei eingetragener Code bleibt wählbar.
+        current = (self.initial.get("stt_language") or "").strip()
+        if current and current not in dict(speech.STT_LANGUAGES):
+            self.fields["stt_language"].choices = [
+                *speech.STT_LANGUAGES,
+                (current, f"{current} (eigener Code)"),
+            ]
+
+    def __init_language_data(self):
+        """Sprachcode vor der Prüfung der Auswahl klein schreiben (de-DE, EN …)."""
+        key = self.add_prefix("stt_language")
+        if self.is_bound and key in self.data:
+            data = self.data.copy()
+            raw = (data.get(key) or "").strip()
+            try:
+                data[key] = speech.clean_language(raw) or ""
+            except speech.SpeechError:
+                data[key] = raw
+            self.data = data
 
     def clean_stt_language(self):
         value = (self.cleaned_data["stt_language"] or "").strip()
@@ -131,7 +166,14 @@ class SpeechForm(forms.Form):
         data = self.cleaned_data
         values = {
             name: (data[name] or "") if name in ("stt_language", "voice") else data[name]
-            for name in ("stt_model", "stt_language", "tts_model", "voice")
+            for name in (
+                "stt_model",
+                "stt_language",
+                "silence_check",
+                "min_level_db",
+                "tts_model",
+                "voice",
+            )
             if name in data
         }
         if values:
@@ -152,13 +194,16 @@ def _speech_form(request):
     initial = {
         "stt_model": pref.stt_model_id if pref else None,
         "stt_language": pref.stt_language if pref else "de",
+        "silence_check": pref.silence_check if pref else True,
+        "min_level_db": pref.min_level_db if pref else SpeechPreference.MinLevel.NORMAL,
         "tts_model": pref.tts_model_id if pref else None,
         "voice": pref.voice if pref else "",
         "auto_read_aloud": user.auto_read_aloud,
     }
     form = SpeechForm(request.POST or None, initial=initial, user=user, prefix="speech")
     if not available["stt"]:
-        del form.fields["stt_model"], form.fields["stt_language"]
+        for name in ("stt_model", "stt_language", "silence_check", "min_level_db"):
+            del form.fields[name]
     if not available["tts"]:
         del form.fields["tts_model"], form.fields["voice"], form.fields["auto_read_aloud"]
     return form

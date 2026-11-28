@@ -123,6 +123,35 @@ def limits() -> dict:
     }
 
 
+# Sprachen der Aufnahme zur Auswahl in den Einstellungen (Code wie bei Whisper, leer = automatisch).
+STT_LANGUAGES = [
+    ("", "automatisch erkennen"),
+    ("de", "Deutsch"),
+    ("en", "Englisch"),
+    ("fr", "Französisch"),
+    ("es", "Spanisch"),
+    ("it", "Italienisch"),
+    ("nl", "Niederländisch"),
+    ("pl", "Polnisch"),
+    ("pt", "Portugiesisch"),
+    ("ru", "Russisch"),
+    ("tr", "Türkisch"),
+    ("uk", "Ukrainisch"),
+]
+# Kürzeste Aufnahme, die bei eingeschalteter Stilleprüfung an die Erkennung geht (Sekunden).
+MIN_SPEECH_SECONDS = 0.8
+
+
+def silence(user) -> dict:
+    """Stilleprüfung des Kontos für den Browser: ``{"check", "min_db", "min_seconds"}``."""
+    pref = preference(user)
+    return {
+        "check": pref.silence_check if pref else True,
+        "min_db": int(pref.min_level_db) if pref else int(SpeechPreference.MinLevel.NORMAL),
+        "min_seconds": MIN_SPEECH_SECONDS,
+    }
+
+
 # --- Auswahl der Modelle -----------------------------------------------------------
 
 

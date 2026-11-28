@@ -18,6 +18,7 @@
   <script src="{% static 'chat/collections_picker.js' %}" defer></script>
   <script src="{% static 'chat/attachments.js' %}" defer></script>
   <script src="{% static 'chat/scroll_follow.js' %}" defer></script>
+  <script src="{% static 'chat/audio_tools.js' %}" defer></script>
   <script src="{% static 'chat/speech.js' %}" defer></script>
   <script src="{% static 'chat/chat.js' %}" defer></script>
   <script src="{% static 'chat/tool_code.js' %}" defer></script>
@@ -48,6 +49,9 @@
            data-speech-auto="{{ request.user.auto_read_aloud|yesno:'true,false' }}"
            data-speech-max-seconds="{{ speech.limits.max_seconds }}"
            data-speech-max-bytes="{{ speech.limits.max_upload_bytes }}"
+           data-speech-silence-check="{{ speech.silence.check|yesno:'true,false' }}"
+           data-speech-min-db="{{ speech.silence.min_db }}"
+           data-speech-min-seconds="{{ speech.silence.min_seconds|stringformat:'s' }}"
            data-api-speech-transcribe="{% url 'chat:api_speech_transcribe' %}"
            data-api-speak-template="{% url 'chat:api_message_speak' 0 %}"
            data-conversation-url-template="{% url 'chat:conversation' 0 %}"

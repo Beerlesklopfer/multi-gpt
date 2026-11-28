@@ -101,7 +101,11 @@ def _page_context(request, conversation=None):
         # Anhänge: Dateiauswahl und Vorprüfung im Browser (maßgeblich prüft der Server).
         "attachment_limits": attachments.limits(),
         # Sprache (M10): Mikrofon und Vorlesen, Grenzen für die Vorprüfung im Browser.
-        "speech": {**speech.availability(request.user), "limits": speech.limits()},
+        "speech": {
+            **speech.availability(request.user),
+            "limits": speech.limits(),
+            "silence": speech.silence(request.user),
+        },
         # Projekt (M5-07): Kopfzeile, Vorauswahl Modell und Sammlungen, „Neuer Chat im Projekt“.
         **project_context,
         **_prompt_context(request, conversation, project_context["chat_project"]),

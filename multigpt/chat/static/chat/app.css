@@ -399,6 +399,73 @@ input {
   font: inherit;
 }
 
+/* Einstellungen › Audio: Mikrofon wählen, Pegeltest, Probeaufnahme (settings_audio.js). */
+.audio-test {
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.audio-test-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.audio-test-device,
+.audio-test-meter,
+.audio-test-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.audio-test-device select {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.audio-test-meter {
+  margin: 0.5rem 0;
+}
+
+.audio-test-meter meter {
+  flex: 1 1 12rem;
+  height: 1.1rem;
+}
+
+.audio-test-level {
+  min-width: 4.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-test-status {
+  margin: 0.5rem 0 0;
+  color: var(--text-muted);
+}
+
+.audio-test-status.is-error {
+  color: var(--error);
+}
+
+.audio-test-result {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.2rem 0.75rem;
+  margin: 0.5rem 0 0;
+}
+
+.audio-test-result dt {
+  color: var(--text-muted);
+}
+
+.audio-test-result dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* Einstellungen: Abschnitt „Profilbild“. */
 .avatar-settings {
   display: flex;

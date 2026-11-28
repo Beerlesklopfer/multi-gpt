@@ -2328,6 +2328,26 @@ class SpeechPreference(models.Model):
         help_text="Name der Stimme beim Anbieter; leer = Standard des Modells.",
     )
 
+    class MinLevel(models.IntegerChoices):
+        # Pegel der lautesten 300 ms einer Aufnahme in dBFS (0 = Vollaussteuerung).
+        SENSITIVE = -55, "empfindlich (−55 dB, leises Mikrofon)"
+        NORMAL = -45, "normal (−45 dB)"
+        STRICT = -35, "streng (−35 dB, laute Umgebung)"
+
+    silence_check = models.BooleanField(
+        "Stille Aufnahmen nicht senden",
+        default=True,
+        help_text="Fast stumme oder sehr kurze Aufnahmen gehen nicht an die Erkennung; die "
+        "erfindet sonst Text wie „Vielen Dank.“.",
+    )
+    min_level_db = models.SmallIntegerField(
+        "Mindestpegel",
+        choices=MinLevel.choices,
+        default=MinLevel.NORMAL,
+        help_text="So laut muss das lauteste Stück der Aufnahme sein. Den eigenen Pegel zeigt "
+        "der Pegeltest.",
+    )
+
     class Meta:
         verbose_name = "Spracheinstellung"
         verbose_name_plural = "Spracheinstellungen"
