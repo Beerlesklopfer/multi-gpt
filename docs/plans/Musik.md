@@ -114,8 +114,9 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
   vorziehen, sondern mit der Musik umsetzen.
 - 2026-11-28: Musik über die vorhandene Eliezer-Schnittstelle statt acestep.cpp neu anzubinden.
 - 2026-11-28: **Speicherformat MP3.** Eliezer liefert nur WAV (≈ 10,6 MB je Minute); MultiGPT wandelt
-  nach dem Empfang in MP3 (192 kbit/s, ≈ 1,4 MB je Minute) und speichert nur die MP3. Encoder im
-  Paket: `ffmpeg` (Abhängigkeit) oder `lameenc` (Python) – Wahl bei der Umsetzung (M11-03).
+  nach dem Empfang in MP3 (192 kbit/s, ≈ 1,4 MB je Minute) und speichert nur die MP3. Encoder:
+  **`ffmpeg`** als Abhängigkeit des Pakets (Nutzer, 2026-11-28), Aufruf ohne Shell mit festen Argumenten
+  (`-i - -codec:a libmp3lame -b:a 192k -f mp3 -`), Zeit- und Größengrenze.
 - 2026-11-28: **eigenes Rollenrecht „Musik“** (nicht unter „Bilder erzeugen und bearbeiten“), ab Werk
   für Verwalter und Erwachsene.
 - 2026-11-28: Auf dem Eliezer der Produktion ist **kein Musikmodell** eingerichtet (`eliezer ls`:
@@ -139,7 +140,6 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
 ## Offene Fragen
 
 1. Höreindruck des Tests und ob instrumentale Songs ohne Liedtext gehen.
-2. Encoder für MP3: `ffmpeg` als Paketabhängigkeit oder `lameenc` im venv?
 
 Keine Installation, kein Modell-Download und keine Änderung an Eliezer werden allein durch dieses
 Planungsdokument ausgelöst.
