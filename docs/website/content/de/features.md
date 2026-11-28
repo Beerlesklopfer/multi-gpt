@@ -2,7 +2,7 @@
 title: "Funktionen"
 slug: "funktionen"
 description: "Was MultiGPT kann, Stand 0.4.2: Chat mit vielen Anbietern, lokale Modelle über den eigenen Modellserver Eliezer oder LM Studio, eigene Dokumente mit Zitaten, Websuche, Bilder, Sprache, Werkzeuge über MCP, Runner, Familienkonten mit Rollen und Budgets."
-lead: "Was MultiGPT heute kann, wie man es nutzt und wo die Grenzen liegen – Stand Version 0.4.2. Umgesetzt sind Chat mit vielen Anbietern, lokale Modelle über den eigenen Modellserver Eliezer oder LM Studio, eigene Dokumente mit Zitaten, Websuche, Bilder erzeugen und bearbeiten, Sprache, Werkzeuge über MCP, der Runner und Familienkonten mit Rollen und Budgets. Projekte teilen und die Verwaltung per mgpt-ctl sind fertig für die nächste Version. Geplant sind Musik, Hintergrund-Aufträge und das eigentliche Scratchpad."
+lead: "Was MultiGPT heute kann, wie man es nutzt und wo die Grenzen liegen – Stand Version 0.4.2. Umgesetzt sind Chat mit vielen Anbietern, lokale Modelle über den eigenen Modellserver Eliezer oder LM Studio, eigene Dokumente mit Zitaten, Websuche, Bilder erzeugen und bearbeiten, Sprache, Werkzeuge über MCP, der Runner und Familienkonten mit Rollen und Budgets. Seit 0.4.2 auch Projekte teilen, Sicherung und die Verwaltung per mgpt-ctl. Geplant sind Musik, Hintergrund-Aufträge und das eigentliche Scratchpad."
 menus:
   main:
     weight: 10
@@ -405,7 +405,8 @@ auf Wunsch täglich per Timer; Zurückspielen, Update und Entfernen beschreibt d
 
 {{< status "planned" "11" >}}
 
-Songs lokal über Eliezer erzeugen und beschreiben lassen, mit gespeicherten Einstellungen, um
+Songs lokal über Eliezer erzeugen (MiniMax Music 3, das Eliezer schon kann), mit gespeicherten
+Einstellungen samt Seed, um
 ein Ergebnis zu wiederholen oder abzuwandeln.
 
 ### Hintergrund-Aufträge

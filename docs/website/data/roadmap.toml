@@ -693,8 +693,8 @@
     de = "Musik"
     en = "Music"
   [milestones.text]
-    de = "Geplant: Songs lokal erzeugen und beschreiben lassen (ACE-Step 1.5 über den eigenen Modellserver), bis 20 Minuten je Rolle, mit gespeicherten Einstellungen samt Seed, damit sich ein Song gezielt wiederholen oder abwandeln lässt – dasselbe dann auch für Bilder."
-    en = "Planned: create songs locally and have songs described (ACE-Step 1.5 via your own model server), up to 20 minutes per role, with stored settings including the seed so a song can be repeated or varied on purpose – and the same for images."
+    de = "Geplant: Songs lokal über den eigenen Modellserver erzeugen (Eliezer mit MiniMax Music 3, bis 5 Minuten je Song; Liedtext vom Nutzer oder vom Chatmodell), mit gespeicherten Einstellungen samt Seed, damit sich ein Song gezielt wiederholen oder abwandeln lässt – dasselbe dann auch für Bilder."
+    en = "Planned: create songs locally via your own model server (Eliezer with MiniMax Music 3, up to 5 minutes per song; lyrics from the user or the chat model), with stored settings including the seed so a song can be repeated or varied on purpose – and the same for images."
 
 
 [[milestones]]

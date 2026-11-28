@@ -408,7 +408,7 @@ Hinweis zur Reihenfolge: PostgreSQL mit pgvector wird schon in Meilenstein 1 ein
 4e. ~~Anbieter für Inpainting?~~ **Geklärt (2026-10-09):** OpenAI (Bildbearbeitung mit Maske). Vor M9 in der aktuellen API-Dokumentation prüfen, welches Modell Masken und Varianten unterstützt.
 5. ~~Wer gehört zur Familie?~~ **Geklärt (2026-10-09):** Zwei Erwachsene und Jugendliche. Die vier Startrollen (Verwalter, Erwachsener, Jugendlicher, Gast) passen.
 5a. ~~Einsicht in Jugendlichen-Chats?~~ **Geklärt (2026-10-09):** Nur als Option je Konto, standardmäßig aus, für das Mitglied sichtbar angezeigt (Feld `allow_supervision` an `accounts.User`).
-6. **Musik (M11):** Was genau soll der Meilenstein leisten? Zum Beispiel Musik mit KI-Modellen erzeugen (welcher Anbieter?), eine Musiksammlung auf dem NAS durchsuchen und abspielen, Songtexte und Akkorde, Musik erkennen? Vorschlag (2026-11-27, `docs/plans/Musik.md`): Erzeugen und Beschreiben lokal mit acestep.cpp über Eliezer plus Erzeugungsdatensatz; NAS-Sammlung und Akkorde nicht in M11.
+6. **Musik (M11):** Was genau soll der Meilenstein leisten? Zum Beispiel Musik mit KI-Modellen erzeugen (welcher Anbieter?), eine Musiksammlung auf dem NAS durchsuchen und abspielen, Songtexte und Akkorde, Musik erkennen? Vorschlag (`docs/plans/Musik.md`, umgestellt 2026-11-28): Erzeugen lokal über die Musik-Schnittstelle von Eliezer (MiniMax Music 3) plus Erzeugungsdatensatz; Beschreiben und längere Songs später; NAS-Sammlung und Akkorde nicht in M11.
 7. **Scratchpad (M13)**, jeweils mit Empfehlung:
    - 7a: ein Scratchpad je Projekt plus ein persönliches je Konto? Empfehlung: ja.
    - 7b: mehrere Gesamtdokumente je Scratchpad? Empfehlung: ja.

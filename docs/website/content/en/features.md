@@ -1,7 +1,7 @@
 ---
 title: "Features"
 description: "What MultiGPT does, as of 0.4.2: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, images, voice, tools via MCP, the runner, family accounts with roles and budgets."
-lead: "What MultiGPT does today, how to use it and where its limits are – as of version 0.4.2. Done: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, creating and editing images, voice, tools via MCP, the runner and family accounts with roles and budgets. Sharing projects and administration via mgpt-ctl are ready for the next version. Planned: music, background jobs and the actual scratchpad."
+lead: "What MultiGPT does today, how to use it and where its limits are – as of version 0.4.2. Done: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, creating and editing images, voice, tools via MCP, the runner and family accounts with roles and budgets. Since 0.4.2 also sharing projects, backup and administration via mgpt-ctl. Planned: music, background jobs and the actual scratchpad."
 menus:
   main:
     weight: 10
@@ -405,7 +405,8 @@ archive, daily via a timer if you like; the wiki describes restoring, upgrading 
 
 {{< status "planned" "11" >}}
 
-Create songs locally via Eliezer and have songs described, with stored settings so a result
+Create songs locally via Eliezer (MiniMax Music 3, which Eliezer already supports), with stored
+settings including the seed so a result
 can be repeated or varied.
 
 ### Background jobs
