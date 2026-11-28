@@ -1,7 +1,8 @@
 """Anbieter (``mgpt-ctl providers``).
 
 mgpt-ctl providers list
-mgpt-ctl providers set NAME [--manage-models on|off] [--vram-budget GB]
+mgpt-ctl providers set NAME [--kind lmstudio|openai_compat|anthropic|google] [--base-url URL]
+                            [--manage-models on|off] [--vram-budget GB]
                             [--vram-reserve GB] [--check-status on|off] [--active on|off]
 """
 
@@ -26,6 +27,14 @@ class Command(BaseCommand):
         sub.add_parser("list", help="Alle Anbieter")
         change = sub.add_parser("set", help="Einstellungen eines Anbieters ändern")
         change.add_argument("name", help="Name des Anbieters (z. B. Eliezer)")
+        change.add_argument(
+            "--kind",
+            choices=Provider.Kind.values,
+            help="Schnittstelle: " + ", ".join(Provider.Kind.values),
+        )
+        change.add_argument(
+            "--base-url", help="Basis-URL (LM Studio/Eliezer: nur die Server-Adresse, ohne /v1)"
+        )
         change.add_argument("--manage-models", help="on|off: MultiGPT lädt/entlädt Modelle")
         change.add_argument("--vram-budget", help="Speicherbudget für Modelle in GB")
         change.add_argument("--vram-reserve", help="Reserve für Anzeige/System in GB")
@@ -64,6 +73,10 @@ class Command(BaseCommand):
             names = ", ".join(Provider.objects.order_by("name").values_list("name", flat=True))
             raise CommandError(f"Unbekannter Anbieter „{options['name']}“. Vorhanden: {names}.")
         changes = {}
+        if options["kind"] is not None:
+            changes["kind"] = options["kind"]
+        if options["base_url"] is not None:
+            changes["base_url"] = options["base_url"].strip()
         if options["manage_models"] is not None:
             changes["manage_models"] = switch(options["manage_models"], "--manage-models")
         if options["vram_budget"] is not None:

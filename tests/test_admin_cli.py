@@ -83,6 +83,14 @@ def test_providers_set_and_validation(local):
     run("providers", "set", "Eliezer", "--active", "aus")  # deutsch geht weiter
     assert not Provider.objects.get(name="Eliezer").active
     run("providers", "set", "Eliezer", "--active", "true")
+    switched = Provider.objects.create(
+        name="Gpu", kind="openai_compat", base_url="http://gpu.invalid:1234/v1", is_local=True
+    )
+    run("providers", "set", "Gpu", "--kind", "lmstudio", "--base-url", "http://gpu.invalid:1234")
+    run("providers", "set", "Gpu", "--manage-models", "on", "--vram-budget", "16")
+    switched.refresh_from_db()
+    assert switched.kind == "lmstudio" and switched.manage_models
+    assert switched.base_url == "http://gpu.invalid:1234"
     lmstudio_only = Provider.objects.create(name="Cloud", kind="openai_compat", vram_budget_gb=8)
     with pytest.raises(CommandError, match="Nicht gespeichert"):
         run("providers", "set", "Cloud", "--manage-models", "on")
