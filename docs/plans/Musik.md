@@ -38,8 +38,8 @@ Quelle: Eliezer-Wiki `API.md` (`POST /v1/audio/speech`) und `Status.md` (20.10.2
 ## Folgen für MultiGPT
 
 - **Liedtext ist Pflicht.** Ohne Liedtext des Nutzers schreibt ihn erst das Chatmodell (eigener
-  Schritt mit Kosten des Chatmodells), dann geht er an Eliezer. Ob ein rein instrumentaler Song
-  mit nur Abschnittsmarken funktioniert, klärt der Versuch (M11-02).
+  Schritt mit Kosten des Chatmodells), dann geht er an Eliezer. **Instrumental** geht ohne Text,
+  nur mit Abschnittsmarken (im Versuch bestätigt) – MultiGPT bietet es als Option an.
 - **Seed immer mitschicken.** MultiGPT zieht den Seed selbst, wenn keiner angegeben ist, und
   speichert ihn. Damit ist ein Song mit denselben Werten wiederholbar, ohne dass Eliezer etwas
   zurückmelden muss (prüfen: gleicher Seed → gleicher Song?).
@@ -107,8 +107,11 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
 - **Höreindruck (Nutzer):** klingt künstlich, besonders das Akkordeon; vermutlich fehlen Oberwellen bzw.
   Höhen. Mit `ffmpeg -af "treble=g=6:f=12000:t=s:w=0.7,alimiter=limit=0.95"` (Höhen ab 12 kHz um 6 dB
   sanft angehoben, Spitze begrenzt) klingt es **besser**.
-- **Offen:** Pegelmessung über 4/8/12/16 kHz, instrumental ohne Liedtext, längere Songs (60/120/300 s),
-  ggf. Vergleich mit Q8_0 und mehr Schritten.
+- **Instrumental:** geht – nur Abschnittsmarken (`[intro]`, `[instrumental]`, `[outro]`) ohne Text.
+- **Länge:** 120 s angefordert, 1:32 min geliefert (zweite Strophe, `[outro]`): `duration_sec` ist eine
+  Obergrenze, der Song endet früher, wenn er fertig ist. Folge: Abrechnung und Anzeige nach der
+  tatsächlichen Länge der Datei; im Erzeugungsdatensatz beide Werte (angefordert, geliefert).
+- **Offen (optional):** Pegelmessung über 4/8/12/16 kHz, Vergleich mit Q8_0 und mehr Schritten.
 
 ## Entscheidungen des Nutzers
 
@@ -148,7 +151,7 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
 
 ## Offene Fragen
 
-1. Gehen instrumentale Songs ohne Liedtext? Klingen Q8_0 oder mehr Schritte hörbar besser?
+1. Klingen Q8_0 oder mehr Schritte hörbar besser (optional, vor M11-03)?
 
 Keine Installation, kein Modell-Download und keine Änderung an Eliezer werden allein durch dieses
 Planungsdokument ausgelöst.
