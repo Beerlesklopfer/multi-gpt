@@ -100,13 +100,16 @@ für die Grafikkarte, mit Reserve für Anzeige und System.
 
 {{< status "partial" "16" >}}
 
-Seit 0.4.1. Eliezer stellt Chat-, Bild-, Spracherkennungs-, Vorlese-, OCR- und
-Embedding-Modelle bereit. Speicherbedarf und freien Platz liefert Eliezer selbst. Eine
-**Hub-Suche** im Admin zeigt, welche Modellvariante in den Speicher passt.
+Seit 0.4.1. [Eliezer](https://github.com/Beerlesklopfer/eliezer) ist ein eigenes, freies
+Projekt (Rust, Debian-Paket mit ROCm) und stellt Chat-, Bild-, Musik-, Spracherkennungs-,
+Vorlese-, OCR- und Embedding-Modelle über OpenAI- und Anthropic-kompatible Schnittstellen
+bereit. Speicherbedarf und freien Platz liefert Eliezer selbst. Eine **Hub-Suche** im Admin
+zeigt, welche Modellvariante in den Speicher passt.
 
 Grenzen: Eliezer meldet nicht, ob ein Modell Werkzeuge kann – MultiGPT schätzt das aus dem
-Modellnamen. Ein Bildauftrag belegt die Grafikkarte allein und verdrängt geladene Chatmodelle.
-Den Betrieb über den Runner gibt es noch nicht.
+Modellnamen. Ein Bildauftrag belegt die Grafikkarte allein; Chatmodelle mit Ladeort „auto“
+weichen dann auf die CPU aus, andere werden entladen. Musik erzeugt Eliezer schon, MultiGPT nutzt
+das noch nicht (Meilenstein 11). Den Betrieb über den Runner gibt es noch nicht.
 
 ## Eigene Dokumente und Zitieren
 

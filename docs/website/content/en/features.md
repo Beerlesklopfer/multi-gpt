@@ -99,13 +99,16 @@ memory budget for the graphics card, with a reserve for the display and system.
 
 {{< status "partial" "16" >}}
 
-Since 0.4.1. Eliezer provides chat, image, speech recognition, text-to-speech, OCR and embedding
-models. Memory needs and free space come from Eliezer itself. A **hub search** in the admin area
-shows which model variant fits into memory.
+Since 0.4.1. [Eliezer](https://github.com/Beerlesklopfer/eliezer) is a separate free project
+(Rust, Debian package with ROCm) and provides chat, image, music, speech recognition,
+text-to-speech, OCR and embedding models behind OpenAI- and Anthropic-compatible interfaces.
+Memory needs and free space come from Eliezer itself. A **hub search** in the admin area shows
+which model variant fits into memory.
 
 Limits: Eliezer does not report whether a model supports tools – MultiGPT guesses this from the
-model name. An image job takes the graphics card for itself and pushes out loaded chat models.
-Running Eliezer through the runner is not available yet.
+model name. An image job takes the graphics card for itself; chat models with device "auto" move
+to the CPU meanwhile, others are unloaded. Eliezer already makes music, MultiGPT does not use it
+yet (milestone 11). Running Eliezer through the runner is not available yet.
 
 ## Your own documents and citations
 
