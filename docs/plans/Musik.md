@@ -74,8 +74,8 @@ verwendeten Werte melden, ohne das Format zu brechen (z. B. Kopfzeilen `X-Elieze
   „Bild“), Rückfrage wie bei Bildern einstellbar.
 - **Ergebnis:** `Attachment` vom Typ `audio` an der Antwort, Player im Chat, Herunterladen als
   WAV; „Neu erzeugen“ und „weitere Variante“ als Versionen über `Message.parent`.
-- **Rechte und Kosten:** Rollenrecht „Musik“ (neues Feld oder vorhandenes `can_images`
-  erweitern – Entscheidung offen), Höchstlänge je Rolle (Vorgabe 20 min, gedeckelt durch
+- **Rechte und Kosten:** eigenes Rollenrecht „Musik“ (`Role.can_music`, Migration; Startrollen
+  wie bei Bildern), Höchstlänge je Rolle (Vorgabe 20 min, gedeckelt durch
   Eliezer), Kontierung nach Sekunden Audio (`units={"audio_second": n}`), dauerhaft gespeichert
   wie andere Anhänge.
 - **MCP:** `generate_music` auch über den MCP-Knoten.
@@ -94,6 +94,12 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
   XL frei (betraf ACE-Step; für MiniMax Music 3 ohne Bedeutung); Erzeugungsdatensatz nicht
   vorziehen, sondern mit der Musik umsetzen.
 - 2026-11-28: Musik über die vorhandene Eliezer-Schnittstelle statt acestep.cpp neu anzubinden.
+- 2026-11-28: **eigenes Rollenrecht „Musik“** (nicht unter „Bilder erzeugen und bearbeiten“).
+- 2026-11-28: Auf dem Eliezer der Produktion ist **kein Musikmodell** eingerichtet (`eliezer ls`:
+  Sprach-, Bild-, OCR-, Embedding-, Erkennungs- und Vorlesemodelle, keins mit `type: music`). Für
+  M11-02 muss MiniMax Music 3 (`audio-cpp/MiniMax-Music3-GGUF`, Q4_0) erst eingerichtet werden;
+  dazu muss das gebündelte audio.cpp das Modell `minimax_music3` enthalten (Eliezer
+  `AUDIOCPP_MODELS`, Vorgabe `minimax_music3`). Nur mit OK des Nutzers.
 
 ## Stufen
 
@@ -109,9 +115,8 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
 
 ## Offene Fragen
 
-1. Eigenes Rollenrecht „Musik“ oder unter „Bilder erzeugen und bearbeiten“?
-2. Ist auf dem Eliezer der Produktion ein Musikmodell eingerichtet? (Die Modellliste über MCP
-   zeigt nur Chatmodelle; prüfen im Admin bzw. `eliezer ls`.)
+1. Wann und von wem wird MiniMax Music 3 auf dem Eliezer der Produktion eingerichtet (M11-02)?
+2. Welche Rollen bekommen das Recht „Musik“ ab Werk (Vorschlag: Verwalter und Erwachsene)?
 
 Keine Installation, kein Modell-Download und keine Änderung an Eliezer werden allein durch dieses
 Planungsdokument ausgelöst.
