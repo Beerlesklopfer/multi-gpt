@@ -72,8 +72,8 @@ verwendeten Werte melden, ohne das Format zu brechen (z. B. Kopfzeilen `X-Elieze
   Adapter (`POST /audio/speech`), WAV als Ergebnis.
 - **Chat:** Werkzeug `generate_music` für Chatmodelle und ein Modus „Musik“ im Eingabefeld (wie
   „Bild“), Rückfrage wie bei Bildern einstellbar.
-- **Ergebnis:** `Attachment` vom Typ `audio` an der Antwort, Player im Chat, Herunterladen als
-  WAV; „Neu erzeugen“ und „weitere Variante“ als Versionen über `Message.parent`.
+- **Ergebnis:** `Attachment` vom Typ `audio` an der Antwort (MP3), Player im Chat, Herunterladen als
+  MP3; „Neu erzeugen“ und „weitere Variante“ als Versionen über `Message.parent`.
 - **Rechte und Kosten:** eigenes Rollenrecht „Musik“ (`Role.can_music`, Migration; Startrollen
   wie bei Bildern), Höchstlänge je Rolle (Vorgabe 20 min, gedeckelt durch
   Eliezer), Kontierung nach Sekunden Audio (`units={"audio_second": n}`), dauerhaft gespeichert
@@ -113,6 +113,9 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
   XL frei (betraf ACE-Step; für MiniMax Music 3 ohne Bedeutung); Erzeugungsdatensatz nicht
   vorziehen, sondern mit der Musik umsetzen.
 - 2026-11-28: Musik über die vorhandene Eliezer-Schnittstelle statt acestep.cpp neu anzubinden.
+- 2026-11-28: **Speicherformat MP3.** Eliezer liefert nur WAV (≈ 10,6 MB je Minute); MultiGPT wandelt
+  nach dem Empfang in MP3 (192 kbit/s, ≈ 1,4 MB je Minute) und speichert nur die MP3. Encoder im
+  Paket: `ffmpeg` (Abhängigkeit) oder `lameenc` (Python) – Wahl bei der Umsetzung (M11-03).
 - 2026-11-28: **eigenes Rollenrecht „Musik“** (nicht unter „Bilder erzeugen und bearbeiten“), ab Werk
   für Verwalter und Erwachsene.
 - 2026-11-28: Auf dem Eliezer der Produktion ist **kein Musikmodell** eingerichtet (`eliezer ls`:
@@ -136,7 +139,7 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
 ## Offene Fragen
 
 1. Höreindruck des Tests und ob instrumentale Songs ohne Liedtext gehen.
-2. Speichern als WAV (≈ 10,6 MB je Minute) oder zusätzlich/stattdessen komprimiert?
+2. Encoder für MP3: `ffmpeg` als Paketabhängigkeit oder `lameenc` im venv?
 
 Keine Installation, kein Modell-Download und keine Änderung an Eliezer werden allein durch dieses
 Planungsdokument ausgelöst.
