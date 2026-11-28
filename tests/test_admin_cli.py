@@ -95,6 +95,11 @@ def test_models_set(local):
         run("models", "set", "openai/gpt-oss-20b", "--load-priority", "101")
     with pytest.raises(CommandError, match="Nichts zu ändern"):
         run("models", "set", "openai/gpt-oss-20b")
+    run("models", "set", "openai/gpt-oss-20b", "--capability", "tts")
+    local.refresh_from_db()
+    assert local.capability == "tts"
+    with pytest.raises(CommandError):
+        run("models", "set", "openai/gpt-oss-20b", "--capability", "unsinn")
     assert "gpt-oss-20b" in run("models", "list", "--provider", "eliezer")
 
 

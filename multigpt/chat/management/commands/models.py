@@ -2,7 +2,7 @@
 
 mgpt-ctl models list [--provider NAME]
 mgpt-ctl models set MODELL_ID [--provider NAME] [--load-priority 0-100]
-                              [--pinned an|aus] [--active an|aus]
+                              [--pinned an|aus] [--active an|aus] [--capability ART]
 """
 
 from django.core.management.base import BaseCommand, CommandError
@@ -24,6 +24,11 @@ class Command(BaseCommand):
         change.add_argument("--load-priority", type=int, help="0–100")
         change.add_argument("--pinned", help="an|aus: nie automatisch entladen")
         change.add_argument("--active", help="an|aus")
+        change.add_argument(
+            "--capability",
+            choices=AIModel.Capability.values,
+            help="Hauptart: " + ", ".join(AIModel.Capability.values),
+        )
 
     def _queryset(self, provider):
         qs = AIModel.objects.select_related("provider")
@@ -63,6 +68,8 @@ class Command(BaseCommand):
             changes["pinned"] = switch(options["pinned"], "--pinned")
         if options["active"] is not None:
             changes["active"] = switch(options["active"], "--active")
+        if options["capability"] is not None:
+            changes["capability"] = options["capability"]
         if not changes:
             raise CommandError("Nichts zu ändern (Optionen siehe --help).")
         for field, value in changes.items():
