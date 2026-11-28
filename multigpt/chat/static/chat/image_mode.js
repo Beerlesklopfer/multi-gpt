@@ -324,6 +324,7 @@
     updateQuality();
     updateCount();
     const mask = setupMask({ canMask, imageModel });
+    let pendingMask = 0; // in beforeSend genommen, in extend gesendet
     textarea.addEventListener("input", updateHint);
     modelSelect?.addEventListener("change", updateHint);
     document.addEventListener("multigpt:models-loaded", updateHint);
@@ -361,6 +362,9 @@
             );
             return false;
           }
+          // Maske jetzt nehmen: chat.js leert danach die Anhangsleiste (commit), und update()
+          // verwirft eine Maske ohne zugehöriges Bild – extend() fände sonst keine mehr.
+          pendingMask = mask.take();
           return true;
         }
         if (wantsHint(text)) {
@@ -397,7 +401,8 @@
         if (countSelect && maxVariants() > 1 && Number(countSelect.value) > 1) {
           result.image.n = Number(countSelect.value);
         }
-        const maskId = mask.take();
+        const maskId = pendingMask;
+        pendingMask = 0;
         if (maskId) {
           result.image.mask = maskId;
         }

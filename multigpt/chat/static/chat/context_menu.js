@@ -171,7 +171,10 @@
       return column.querySelector(".compare-column-model")?.textContent.trim() || "";
     }
     const article = zone.closest(".chat-message");
-    const author = article?.querySelector(".chat-message-author")?.textContent.trim() || "";
+    // Nur der Name: Statistik (Token/s) und Profilbild im Kopf gehören nicht in die Quellenangabe.
+    const heading = article?.querySelector(".chat-message-author")?.cloneNode(true);
+    heading?.querySelectorAll(".chat-message-stats, .chat-message-avatar").forEach((el) => el.remove());
+    const author = heading?.textContent.trim() || "";
     if (article?.dataset.role === "user") {
       return !author || author === "Du" ? "Ich" : author;
     }
