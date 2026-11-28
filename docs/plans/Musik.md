@@ -88,13 +88,33 @@ Audio-Codes auf Länge × 5 kürzen; erfundene Liedtexte brauchen die ausgeschri
 Temperatur ≤ 0,85; der Decoder dämpft die Höhen (Ausgleich +6 dB ab 12 kHz); Seed des
 Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projekts.
 
+## Versuch M11-02 (2026-11-28, mit dem Nutzer auf WS-JOERG)
+
+- **Eingerichtet:** `audio-cpp/MiniMax-Music3-GGUF` (Commit `46fe77f8`, nur Q4_0: `transformer_q4_0`,
+  `language_model_q4_0`, `rvq_depth_decoder_q8_0`, `condition_encoder`, `vocoder`, Konfiguration und
+  Tokenizer; 13 Dateien, 8,4 GB) nach `/home/eliezer/models/audio-cpp/MiniMax-Music3-GGUF`; Freigabe in
+  `[huggingface] allow`; Modell `music3` (`kind = "music"`, `vram_gb = 10`, `extra = { duration_sec = 30,
+  steps = 30, cfg_scale = 1.7 }`). Das gebündelte `audiocpp_server` enthält MiniMax Music 3,
+  `[backend.audiocpp]` war schon da (für `reader-de`). `eliezer download` nimmt keine Muster wie
+  `config/*.json` an (Hinweis im Beispiel von Eliezer stimmt nicht) – Dateien einzeln nennen.
+- **Lizenz:** MiniMax-Music3 Community License: frei nutzbar, Acceptable Use Policy (keine Rechte
+  Dritter verletzen), bei Diensten für Dritte angemessene Schutzmaßnahmen (in MultiGPT: Rollenrecht,
+  Rückfrage, Hinweis im Werkzeugtext), Namensnennung nur bei kommerzieller Nutzung.
+- **Test:** deutsches Heimatlied (Text neu geschrieben, Strophe und Refrain), 40 s, Seed 4242, zweimal:
+  **bitgleich** (SHA-256 `7a81f880…` beide Male) – gleicher Seed, gleiche Werte, gleicher Stand ergeben
+  denselben Song. WAV 16 Bit, Stereo, 44,1 kHz, 7,0 MB für 40 s (≈ 10,6 MB je Minute). Zweiter Lauf mit
+  geladenem Modell ≈ 3 min.
+- **Offen:** Höreindruck (Gesang auf Deutsch verständlich?), instrumental ohne Liedtext, längere
+  Songs (60/120/300 s).
+
 ## Entscheidungen des Nutzers
 
 - 2026-11-27: dauerhaft speichern; Kontierung nach Sekunden Audio; Höchstlänge 20 min je Rolle;
   XL frei (betraf ACE-Step; für MiniMax Music 3 ohne Bedeutung); Erzeugungsdatensatz nicht
   vorziehen, sondern mit der Musik umsetzen.
 - 2026-11-28: Musik über die vorhandene Eliezer-Schnittstelle statt acestep.cpp neu anzubinden.
-- 2026-11-28: **eigenes Rollenrecht „Musik“** (nicht unter „Bilder erzeugen und bearbeiten“).
+- 2026-11-28: **eigenes Rollenrecht „Musik“** (nicht unter „Bilder erzeugen und bearbeiten“), ab Werk
+  für Verwalter und Erwachsene.
 - 2026-11-28: Auf dem Eliezer der Produktion ist **kein Musikmodell** eingerichtet (`eliezer ls`:
   Sprach-, Bild-, OCR-, Embedding-, Erkennungs- und Vorlesemodelle, keins mit `type: music`). Für
   M11-02 muss MiniMax Music 3 (`audio-cpp/MiniMax-Music3-GGUF`, Q4_0) erst eingerichtet werden;
@@ -115,8 +135,8 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
 
 ## Offene Fragen
 
-1. Wann und von wem wird MiniMax Music 3 auf dem Eliezer der Produktion eingerichtet (M11-02)?
-2. Welche Rollen bekommen das Recht „Musik“ ab Werk (Vorschlag: Verwalter und Erwachsene)?
+1. Höreindruck des Tests und ob instrumentale Songs ohne Liedtext gehen.
+2. Speichern als WAV (≈ 10,6 MB je Minute) oder zusätzlich/stattdessen komprimiert?
 
 Keine Installation, kein Modell-Download und keine Änderung an Eliezer werden allein durch dieses
 Planungsdokument ausgelöst.
