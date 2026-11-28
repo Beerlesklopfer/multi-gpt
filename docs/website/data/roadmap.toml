@@ -1051,11 +1051,11 @@
     de = "Eigener Modellserver (Eliezer)"
     en = "Own model server (Eliezer)"
   [milestones.text]
-    de = "Ein eigener Modellserver in Rust für den Rechner mit der Grafikkarte löst LM Studio ab: Sprach-, Bild-, Spracherkennungs-, Vorlese-, OCR- und Embedding-Modelle über eine OpenAI-kompatible Schnittstelle, mit Speicherschätzung, Laden und Entladen. MultiGPT bindet ihn an; LM Studio bleibt als Anbieterart nutzbar."
-    en = "An own model server written in Rust for the computer with the graphics card replaces LM Studio: chat, image, speech recognition, text-to-speech, OCR and embedding models behind an OpenAI-compatible interface, with memory estimates, loading and unloading. MultiGPT connects to it; LM Studio remains available as a provider type."
+    de = "Ein eigener Modellserver in Rust für den Rechner mit der Grafikkarte löst LM Studio ab: Sprach-, Bild-, Musik-, Spracherkennungs-, Vorlese-, OCR- und Embedding-Modelle über OpenAI- und Anthropic-kompatible Schnittstellen und eine Verwaltungs-API wie die von LM Studio, mit Speicherschätzung, Warteschlange, Laden und Entladen. Eliezer ist ein eigenes, freies Projekt (github.com/Beerlesklopfer/eliezer, Debian-Paket mit ROCm). MultiGPT bindet ihn an; LM Studio bleibt als Anbieterart nutzbar."
+    en = "An own model server written in Rust for the computer with the graphics card replaces LM Studio: chat, image, music, speech recognition, text-to-speech, OCR and embedding models behind OpenAI- and Anthropic-compatible interfaces and a management API like LM Studio's, with memory estimates, a queue, loading and unloading. Eliezer is a separate free project (github.com/Beerlesklopfer/eliezer, Debian package with ROCm). MultiGPT connects to it; LM Studio remains available as a provider type."
   [milestones.note]
-    de = "Angebunden mit 0.4.1 (Status, Modellliste, Chat, Embeddings, Bilder erzeugen und bearbeiten, Sprache, Speicherschätzung, Hub-Suche im Admin). Offen: GPU-Vergabe über den Runner und die Meldung der Werkzeug-Fähigkeit."
-    en = "Connected with 0.4.1 (status, model list, chat, embeddings, creating and editing images, voice, memory estimates, hub search in the admin area). Open: GPU allocation via the runner and reporting the tool capability."
+    de = "Angebunden mit 0.4.1 (Status, Modellliste, Chat, Embeddings, Bilder erzeugen und bearbeiten, Sprache, Speicherschätzung, Hub-Suche im Admin). Eliezer selbst (Version 0.6.0) erzeugt auch Musik; MultiGPT nutzt das noch nicht (Meilenstein 11). Offen: GPU-Vergabe über den Runner, die Meldung der Werkzeug-Fähigkeit durch Eliezer und eine eigene Anbieterart in MultiGPT."
+    en = "Connected with 0.4.1 (status, model list, chat, embeddings, creating and editing images, voice, memory estimates, hub search in the admin area). Eliezer itself (version 0.6.0) also makes music; MultiGPT does not use that yet (milestone 11). Open: GPU allocation via the runner, Eliezer reporting the tool capability, and a provider type of its own in MultiGPT."
 
 [[milestones]]
   id = "17"
