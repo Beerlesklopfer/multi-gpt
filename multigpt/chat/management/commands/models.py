@@ -2,7 +2,7 @@
 
 mgpt-ctl models list [--provider NAME]
 mgpt-ctl models set MODELL_ID [--provider NAME] [--load-priority 0-100]
-                              [--pinned an|aus] [--active an|aus] [--capability ART]
+                              [--pinned on|off] [--active on|off] [--capability ART]
 """
 
 from django.core.management.base import BaseCommand, CommandError
@@ -22,8 +22,8 @@ class Command(BaseCommand):
         change.add_argument("model_id")
         change.add_argument("--provider", help="Anbieter, falls die Modell-ID mehrfach vorkommt")
         change.add_argument("--load-priority", type=int, help="0–100")
-        change.add_argument("--pinned", help="an|aus: nie automatisch entladen")
-        change.add_argument("--active", help="an|aus")
+        change.add_argument("--pinned", help="on|off: nie automatisch entladen")
+        change.add_argument("--active", help="on|off")
         change.add_argument(
             "--capability",
             choices=AIModel.Capability.values,

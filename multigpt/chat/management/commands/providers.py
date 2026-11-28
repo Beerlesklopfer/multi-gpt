@@ -1,14 +1,21 @@
 """Anbieter (``mgpt-ctl providers``).
 
 mgpt-ctl providers list
-mgpt-ctl providers set NAME [--manage-models an|aus] [--vram-budget GB]
-                            [--vram-reserve GB] [--check-status an|aus] [--active an|aus]
+mgpt-ctl providers set NAME [--manage-models on|off] [--vram-budget GB]
+                            [--vram-reserve GB] [--check-status on|off] [--active on|off]
 """
 
+from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
 
 from multigpt.chat.models import Provider
 from multigpt.core.cli import decimal, switch, table, yesno
+
+
+def _show(value) -> str:
+    if isinstance(value, bool):
+        return yesno(value)
+    return "" if value is None else str(value)
 
 
 class Command(BaseCommand):
@@ -19,11 +26,11 @@ class Command(BaseCommand):
         sub.add_parser("list", help="Alle Anbieter")
         change = sub.add_parser("set", help="Einstellungen eines Anbieters ändern")
         change.add_argument("name", help="Name des Anbieters (z. B. Eliezer)")
-        change.add_argument("--manage-models", help="an|aus: MultiGPT lädt/entlädt Modelle")
+        change.add_argument("--manage-models", help="on|off: MultiGPT lädt/entlädt Modelle")
         change.add_argument("--vram-budget", help="Speicherbudget für Modelle in GB")
         change.add_argument("--vram-reserve", help="Reserve für Anzeige/System in GB")
-        change.add_argument("--check-status", help="an|aus: Online-Status regelmäßig prüfen")
-        change.add_argument("--active", help="an|aus")
+        change.add_argument("--check-status", help="on|off: Online-Status regelmäßig prüfen")
+        change.add_argument("--active", help="on|off")
 
     def handle(self, *args, **options):
         if options["action"] == "list":
@@ -73,10 +80,18 @@ class Command(BaseCommand):
             changes.get("vram_budget_gb") or provider.vram_budget_gb
         ):
             raise CommandError("„Modelle verwalten“ braucht ein Speicherbudget (--vram-budget).")
+        before = {field: getattr(provider, field) for field in changes}
         for field, value in changes.items():
-            old = getattr(provider, field)
             setattr(provider, field, value)
-            self.stdout.write(f"{provider.name}: {field} {old} -> {value}")
-        provider.full_clean()
+        try:
+            provider.full_clean()
+        except ValidationError as exc:
+            # Erst prüfen, dann melden: nichts wird gespeichert.
+            text = "; ".join(
+                f"{field}: {' '.join(msgs)}" for field, msgs in exc.message_dict.items()
+            )
+            raise CommandError(f"Nicht gespeichert – {text}") from exc
         provider.save(update_fields=list(changes))
+        for field, value in changes.items():
+            self.stdout.write(f"{provider.name}: {field} {_show(before[field])} -> {_show(value)}")
         self.stdout.write(self.style.SUCCESS("Gespeichert."))

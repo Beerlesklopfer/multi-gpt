@@ -1,11 +1,11 @@
-"""Hilfen für die Verwaltungsbefehle (``mgpt-ctl``): Tabellen, Ein/Aus, Zahlen."""
+"""Hilfen für die Verwaltungsbefehle (``mgpt-ctl``): Tabellen, Schalter on/off, Zahlen."""
 
 from decimal import Decimal, InvalidOperation
 
 from django.core.management.base import CommandError
 
-ON = ("an", "ein", "on", "ja", "yes", "true", "1")
-OFF = ("aus", "off", "nein", "no", "false", "0")
+ON = ("on", "true", "yes", "1", "an", "ein", "ja")
+OFF = ("off", "false", "no", "0", "aus", "nein")
 
 
 def table(stdout, headers, rows, empty="Keine Einträge.") -> None:
@@ -26,13 +26,13 @@ def table(stdout, headers, rows, empty="Keine Einträge.") -> None:
 
 
 def switch(value: str, name: str) -> bool:
-    """„an“/„aus“ (auch on/off, ja/nein, 1/0) -> bool."""
+    """on/off (auch true/false, yes/no, 1/0; deutsch an/aus, ja/nein) -> bool."""
     text = str(value).strip().lower()
     if text in ON:
         return True
     if text in OFF:
         return False
-    raise CommandError(f"{name}: „an“ oder „aus“ erwartet, nicht „{value}“.")
+    raise CommandError(f"{name}: on oder off (true/false) erwartet, nicht „{value}“.")
 
 
 def decimal(value: str, name: str, *, low: Decimal = Decimal(0)) -> Decimal:
@@ -46,4 +46,4 @@ def decimal(value: str, name: str, *, low: Decimal = Decimal(0)) -> Decimal:
 
 
 def yesno(flag: bool) -> str:
-    return "an" if flag else "aus"
+    return "on" if flag else "off"

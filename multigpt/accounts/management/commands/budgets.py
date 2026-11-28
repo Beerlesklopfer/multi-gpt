@@ -1,11 +1,11 @@
 """Monatsbudgets (``mgpt-ctl budgets``).
 
     mgpt-ctl budgets list
-    mgpt-ctl budgets set (--role KEY | --user NAME) BETRAG|aus
+    mgpt-ctl budgets set (--role KEY | --user NAME) BETRAG|off
 
 Gesamt-Monatsbudget in EUR über alle monetären Konten: je Rolle
 (``Role.monthly_budget``) bzw. je Konto (``User.monthly_budget_override``, geht vor).
-``aus`` entfernt das Budget (unbegrenzt bzw. wieder das der Rolle).
+``off`` entfernt das Budget (unbegrenzt bzw. wieder das der Rolle).
 """
 
 from django.contrib.auth import get_user_model
@@ -29,7 +29,7 @@ class Command(BaseCommand):
         who = change.add_mutually_exclusive_group(required=True)
         who.add_argument("--role", help="Schlüssel der Rolle (z. B. adult)")
         who.add_argument("--user", help="Anmeldename")
-        change.add_argument("amount", help="Betrag in EUR oder „aus“")
+        change.add_argument("amount", help="Betrag in EUR oder off")
 
     def handle(self, *args, **options):
         User = get_user_model()

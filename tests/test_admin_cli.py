@@ -61,34 +61,42 @@ def test_prices_suggest_preview_and_apply(cloud, monkeypatch):
 
 def test_providers_set_and_validation(local):
     with pytest.raises(CommandError, match="Speicherbudget"):
-        run("providers", "set", "eliezer", "--manage-models", "an")
+        run("providers", "set", "eliezer", "--manage-models", "on")
     out = run(
         "providers",
         "set",
         "Eliezer",
         "--manage-models",
-        "an",
+        "on",
         "--vram-budget",
         "24",
         "--vram-reserve",
         "2,0",
         "--check-status",
-        "aus",
+        "off",
     )
     assert "Gespeichert" in out
     provider = Provider.objects.get(name="Eliezer")
     assert provider.manage_models and provider.vram_budget_gb == Decimal("24")
     assert provider.vram_reserve_gb == Decimal("2.0") and not provider.check_status
     assert "Eliezer" in run("providers", "list")
+    run("providers", "set", "Eliezer", "--active", "aus")  # deutsch geht weiter
+    assert not Provider.objects.get(name="Eliezer").active
+    run("providers", "set", "Eliezer", "--active", "true")
+    lmstudio_only = Provider.objects.create(name="Cloud", kind="openai_compat", vram_budget_gb=8)
+    with pytest.raises(CommandError, match="Nicht gespeichert"):
+        run("providers", "set", "Cloud", "--manage-models", "on")
+    lmstudio_only.refresh_from_db()
+    assert not lmstudio_only.manage_models
     for bad in (("--active", "vielleicht"), ("--vram-budget", "viel")):
         with pytest.raises(CommandError):
             run("providers", "set", "Eliezer", *bad)
     with pytest.raises(CommandError, match="Unbekannter Anbieter"):
-        run("providers", "set", "Nirgendwo", "--active", "an")
+        run("providers", "set", "Nirgendwo", "--active", "on")
 
 
 def test_models_set(local):
-    run("models", "set", "openai/gpt-oss-20b", "--load-priority", "60", "--pinned", "an")
+    run("models", "set", "openai/gpt-oss-20b", "--load-priority", "60", "--pinned", "on")
     local.refresh_from_db()
     assert local.load_priority == 60 and local.pinned
     with pytest.raises(CommandError):
@@ -112,7 +120,7 @@ def test_budgets_role_and_user():
     assert user.monthly_budget_override == Decimal("12.50")
     listing = run("budgets", "list")
     assert "50,00 €" in listing and "12,50 €" in listing
-    run("budgets", "set", "--user", "Lena", "aus")
+    run("budgets", "set", "--user", "Lena", "off")
     user.refresh_from_db()
     assert user.monthly_budget_override is None
     with pytest.raises(CommandError):
