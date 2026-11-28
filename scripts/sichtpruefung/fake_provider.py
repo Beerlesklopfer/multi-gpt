@@ -120,6 +120,10 @@ class Handler(BaseHTTPRequestHandler):
             name = part.get_param("name", header="content-disposition")
             filename = part.get_filename()
             payload = part.get_payload(decode=True) or b""
+            if filename and self.path.startswith("/v1/audio/transcriptions"):
+                # Aufnahme aufheben, damit ein Prüfskript den Inhalt (Stille?) ansehen kann.
+                with open(LOG + ".upload", "wb") as fh:
+                    fh.write(payload)
             fields.setdefault(name, []).append(
                 {"filename": filename, "bytes": len(payload)}
                 if filename
