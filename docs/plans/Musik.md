@@ -104,8 +104,11 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
   **bitgleich** (SHA-256 `7a81f880…` beide Male) – gleicher Seed, gleiche Werte, gleicher Stand ergeben
   denselben Song. WAV 16 Bit, Stereo, 44,1 kHz, 7,0 MB für 40 s (≈ 10,6 MB je Minute). Zweiter Lauf mit
   geladenem Modell ≈ 3 min.
-- **Offen:** Höreindruck (Gesang auf Deutsch verständlich?), instrumental ohne Liedtext, längere
-  Songs (60/120/300 s).
+- **Höreindruck (Nutzer):** klingt künstlich, besonders das Akkordeon; vermutlich fehlen Oberwellen bzw.
+  Höhen. Mit `ffmpeg -af "treble=g=6:f=12000:t=s:w=0.7,alimiter=limit=0.95"` (Höhen ab 12 kHz um 6 dB
+  sanft angehoben, Spitze begrenzt) klingt es **besser**.
+- **Offen:** Pegelmessung über 4/8/12/16 kHz, instrumental ohne Liedtext, längere Songs (60/120/300 s),
+  ggf. Vergleich mit Q8_0 und mehr Schritten.
 
 ## Entscheidungen des Nutzers
 
@@ -113,6 +116,12 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
   XL frei (betraf ACE-Step; für MiniMax Music 3 ohne Bedeutung); Erzeugungsdatensatz nicht
   vorziehen, sondern mit der Musik umsetzen.
 - 2026-11-28: Musik über die vorhandene Eliezer-Schnittstelle statt acestep.cpp neu anzubinden.
+- 2026-11-28: **Nachbearbeitung einstellbar.** Die Höhenanhebung wird fester Teil der Umwandlung und
+  ist in den Einstellungen parametrierbar (Admin, Musik): an/aus, Verstärkung dB (Vorgabe 6, Grenzen 0–12),
+  Einsatzfrequenz (Vorgabe 12 kHz, 4–18 kHz), Steilheit (0,7, 0,3–1,0), Begrenzer der Spitze (0,95,
+  0,5–1,0). Nur Zahlenfelder, aus denen MultiGPT die Filterkette baut – kein freier ffmpeg-Filtertext
+  (Filter wie `amovie` könnten Dateien lesen). Läuft im selben ffmpeg-Durchgang wie die MP3-Umwandlung;
+  die verwendeten Werte stehen im Erzeugungsdatensatz unter `postprocess`.
 - 2026-11-28: **Speicherformat MP3.** Eliezer liefert nur WAV (≈ 10,6 MB je Minute); MultiGPT wandelt
   nach dem Empfang in MP3 (192 kbit/s, ≈ 1,4 MB je Minute) und speichert nur die MP3. Encoder:
   **`ffmpeg`** als Abhängigkeit des Pakets (Nutzer, 2026-11-28), Aufruf ohne Shell mit festen Argumenten
@@ -139,7 +148,7 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
 
 ## Offene Fragen
 
-1. Höreindruck des Tests und ob instrumentale Songs ohne Liedtext gehen.
+1. Gehen instrumentale Songs ohne Liedtext? Klingen Q8_0 oder mehr Schritte hörbar besser?
 
 Keine Installation, kein Modell-Download und keine Änderung an Eliezer werden allein durch dieses
 Planungsdokument ausgelöst.
