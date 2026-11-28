@@ -226,7 +226,7 @@ IMAGE_CONTINUE_MAX_CHARS = env.int("IMAGE_CONTINUE_MAX_CHARS", default=200)
 # Längste Wartezeit auf ein Bild (Sekunden). Lokale Bildmodelle laden kalt und verdrängen dafür
 # Chatmodelle; das dauert mitunter länger als 5 Minuten. Der Chat-Stream sendet währenddessen
 # Lebenszeichen, damit nginx (proxy_read_timeout 300 s) die Verbindung offen hält.
-IMAGE_TIMEOUT_SECONDS = env.int("IMAGE_TIMEOUT_SECONDS", default=600)
+IMAGE_TIMEOUT_SECONDS = env.int("IMAGE_TIMEOUT_SECONDS", default=1200)
 OCR_LANGUAGES = env("OCR_LANGUAGES", default="deu+eng")
 JOB_MAX_ATTEMPTS = env.int("JOB_MAX_ATTEMPTS", default=5)
 

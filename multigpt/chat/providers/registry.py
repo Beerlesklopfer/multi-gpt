@@ -33,7 +33,7 @@ def get_adapter(provider: Provider) -> ProviderAdapter:
     adapter = cls(provider)
     from django.conf import settings
 
-    adapter.image_timeout_seconds = float(getattr(settings, "IMAGE_TIMEOUT_SECONDS", 600))
+    adapter.image_timeout_seconds = float(getattr(settings, "IMAGE_TIMEOUT_SECONDS", 1200))
     return adapter
 
 
