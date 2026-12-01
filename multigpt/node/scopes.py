@@ -55,7 +55,8 @@ SCOPES: dict[str, tuple[str, str]] = {
     ),
     TOOLS_RUN: (
         "Werkzeuge ausführen",
-        "create_pdf, generate_image, run_python, fetch_url, web_search und transform_image direkt "
+        "create_pdf, generate_image, generate_music, run_python, fetch_url, web_search und "
+        "transform_image direkt "
         "aufrufen "
         "(Rollenrechte und Budgets gelten).",
     ),

@@ -11,6 +11,11 @@
     {% if can_write and not a.owner_id and msg.role == "assistant" %}{# erzeugtes Bild: als Vorlage zum Verändern ins Eingabefeld (image_mode.js) #}
     <button type="button" class="button button-small attachment-continue" data-attachment-continue="{{ a.pk }}">Weiter bearbeiten</button>
     {% endif %}
+  {% elif a.is_song %}
+    {# Song (M11, chat/music.py): MP3 mit Bedienelementen des Browsers. #}
+    <audio class="attachment-audio attachment-song" controls preload="metadata" src="{{ a.url }}"
+           aria-label="Song {{ a.display_name }}"></audio>
+    <a class="attachment-chip attachment-audio-download" href="{{ a.url }}" download>MP3 laden<span class="sr-only"> ({{ a.display_name }}, {{ a.size_label }})</span></a>
   {% elif a.kind == "audio" %}
     {# Vorgelesene Antwort (M10-02, speech.js): Abspielen mit Bedienelementen des Browsers. #}
     <audio class="attachment-audio" controls preload="none" src="{{ a.url }}"

@@ -4909,3 +4909,196 @@ span.message-source-link {
 .tool-picker-panel .chat-input-tools-hint {
   margin: 0;
 }
+
+/* Modus „Musik“ im Eingabefeld (M11, music_mode.js). */
+.music-mode {
+  display: contents;
+}
+
+.music-mode-switch {
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.music-mode-switch .icon {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.music-mode-options {
+  flex-basis: 100%;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.music-mode-row,
+.music-mode-invent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+}
+
+.music-mode-row input[type="number"] {
+  width: 8rem;
+}
+
+.music-mode-lyrics label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+.music-mode-lyrics-help,
+.music-mode-invent-hint,
+.music-mode-note {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.music-mode-lyrics textarea {
+  width: 100%;
+  min-height: 4.5rem;
+  max-height: 40vh;
+  resize: vertical;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+}
+
+.music-mode-lyrics.is-disabled textarea {
+  opacity: 0.55;
+}
+
+.music-mode-note {
+  margin: 0;
+}
+
+/* Songs an einer Antwort (M11, _music.html, music.js). */
+.music-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.music-card {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.music-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+
+.music-card-title {
+  font-weight: 600;
+}
+
+.music-card-state {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.music-card-error {
+  color: var(--error);
+}
+
+.music-card-running .music-card-state::before,
+.music-card-pending .music-card-state::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: music-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes music-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-card-running .music-card-state::before,
+  .music-card-pending .music-card-state::before {
+    animation: none;
+  }
+}
+
+.music-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.music-card-actions:empty {
+  display: none;
+}
+
+.music-card-details {
+  margin-top: 0.4rem;
+}
+
+.music-card-details summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.music-card-values {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.15rem 0.75rem;
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+.music-card-values dt {
+  color: var(--text-muted);
+}
+
+.music-card-values dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.music-card-lyrics {
+  margin: 0;
+  max-height: 16rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.attachment-song {
+  width: min(100%, 28rem);
+}

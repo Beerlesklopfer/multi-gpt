@@ -34,6 +34,7 @@ def get_adapter(provider: Provider) -> ProviderAdapter:
     from django.conf import settings
 
     adapter.image_timeout_seconds = float(getattr(settings, "IMAGE_TIMEOUT_SECONDS", 1200))
+    adapter.music_timeout_seconds = float(getattr(settings, "MUSIC_TIMEOUT_SECONDS", 3600))
     return adapter
 
 

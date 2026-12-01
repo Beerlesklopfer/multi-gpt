@@ -44,6 +44,7 @@ from .models import (
     Attachment,
     ChatSettings,
     Conversation,
+    Generation,
     McpServer,
     Message,
     Preset,
@@ -1381,6 +1382,25 @@ class ChatSettingsAdmin(admin.ModelAdmin):
         ),
         # Bilderzeugung (M9-01, chat/images.py)
         ("Bilder", {"fields": ["default_image_model", "image_tool_confirm"]}),
+        # Musik (M11, chat/music.py)
+        (
+            "Musik",
+            {
+                "fields": [
+                    "default_music_model",
+                    "music_tool_confirm",
+                    "music_treble",
+                    "music_treble_gain_db",
+                    "music_treble_freq_khz",
+                    "music_treble_width",
+                    "music_limiter",
+                ],
+                "description": "Songs über ein Musikmodell (Eliezer, MiniMax Music 3). Das Recht "
+                "und die Höchstlänge stehen in der Rolle („Musik erzeugen“). Eliezer liefert WAV; "
+                "MultiGPT wandelt mit ffmpeg in MP3 (192 kbit/s) und hebt dabei auf Wunsch die "
+                "Höhen an. Die verwendeten Werte stehen bei jedem Song.",
+            },
+        ),
         # Sprache (M10, chat/speech.py)
         (
             "Sprache",
@@ -1629,3 +1649,20 @@ class ProjectAdmin(MetadataOnlyAdmin):
     @admin.display(description="Chats", ordering="chats")
     def chat_count(self, obj):
         return obj.chats
+
+
+@admin.register(Generation)
+class GenerationAdmin(admin.ModelAdmin):
+    """Erzeugungsdatensätze (M11-01): nur lesen – Ergebnisse werden nie verändert."""
+
+    list_display = ("id", "kind", "status", "ai_model", "user", "variant_index", "created")
+    list_filter = ("kind", "status")
+    search_fields = ("=id", "=message__id")
+    readonly_fields = [f.name for f in Generation._meta.fields]
+    list_select_related = ("ai_model", "user")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

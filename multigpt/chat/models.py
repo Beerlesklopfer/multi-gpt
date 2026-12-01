@@ -662,6 +662,52 @@ class ChatSettings(models.Model):
         help_text="Chatmodelle fragen vor jedem Bild über das Werkzeug nach (Bilder kosten "
         "Geld). Aus: ohne Rückfrage, das Budget wird trotzdem vor jedem Bild geprüft.",
     )
+    # Musik (M11, chat/music.py): Standardmodell, Rückfrage, Nachbearbeitung (Höhen, Begrenzer).
+    default_music_model = models.ForeignKey(
+        AIModel,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        limit_choices_to={"capability": "music"},
+        verbose_name="Standard-Musikmodell",
+        help_text="Für das Werkzeug „Musik erzeugen“ und den Modus „Musik“. Leer bzw. nicht "
+        "nutzbar = das erste freigegebene Musikmodell.",
+    )
+    music_tool_confirm = models.BooleanField(
+        "Rückfrage vor Musik über das Werkzeug",
+        default=True,
+        help_text="Chatmodelle fragen vor jedem Song nach (ein Song belegt die Grafikkarte "
+        "minutenlang und kostet je Sekunde).",
+    )
+    music_treble = models.BooleanField(
+        "Höhen anheben",
+        default=True,
+        help_text="MiniMax Music 3 klingt in den Höhen gedämpft; eine sanfte Anhebung ab der "
+        "Einsatzfrequenz klingt natürlicher. Läuft beim Umwandeln nach MP3 mit.",
+    )
+    music_treble_gain_db = models.FloatField(
+        "Anhebung (dB)",
+        default=6.0,
+        validators=[MinValueValidator(0), MaxValueValidator(12)],
+    )
+    music_treble_freq_khz = models.FloatField(
+        "Einsatzfrequenz (kHz)",
+        default=12.0,
+        validators=[MinValueValidator(4), MaxValueValidator(18)],
+    )
+    music_treble_width = models.FloatField(
+        "Steilheit",
+        default=0.7,
+        validators=[MinValueValidator(0.3), MaxValueValidator(1.0)],
+        help_text="Flanke des Filters (0,3 weich bis 1,0 steil).",
+    )
+    music_limiter = models.FloatField(
+        "Begrenzer (Spitze)",
+        default=0.95,
+        validators=[MinValueValidator(0.5), MaxValueValidator(1.0)],
+        help_text="Höchster Pegel nach der Anhebung (1,0 = Vollaussteuerung), gegen Übersteuern.",
+    )
     # Sprache (M10, chat/speech.py). Grenzen serverseitig; der Browser liest sie nur zur Vorprüfung.
     default_stt_model = models.ForeignKey(
         AIModel,
@@ -1242,6 +1288,16 @@ class Attachment(models.Model):
     @property
     def is_draft(self) -> bool:
         return self.message_id is None
+
+    @property
+    def is_song(self) -> bool:
+        """Song (M11, chat/music.py): erzeugtes Audio namens ``song-<id>.mp3`` – nicht mit der
+        vorgelesenen Antwort (M10-02) verwechseln."""
+        return (
+            self.kind == self.Kind.AUDIO
+            and self.owner_id is None
+            and self.original_name.startswith("song-")
+        )
 
     @property
     def display_name(self) -> str:
@@ -2157,6 +2213,7 @@ class Job(models.Model):
     class Kind(models.TextChoices):
         INDEX_DOCUMENT = "index_document", "Dokument indexieren"
         SCAN_DIRECTORY = "scan_directory", "Verzeichnis einlesen"
+        GENERATE_MUSIC = "generate_music", "Musik erzeugen"  # M11
 
     class Status(models.TextChoices):
         PENDING = "pending", "wartet"
@@ -2354,6 +2411,106 @@ class SpeechPreference(models.Model):
 
     def __str__(self):
         return f"Spracheinstellung {self.user_id}"
+
+
+class Generation(models.Model):
+    """Erzeugungsdatensatz (M11-01): womit genau ein Bild oder Song entstand.
+
+    ``requested`` hält fest, was verlangt wurde, ``resolved`` alle tatsächlich verwendeten Werte
+    (Beschreibung, Liedtext, Seed, Länge, Größe …), ``engine`` Anbieter und Modell, ``postprocess``
+    die Nachbearbeitung (Musik: Höhen, Begrenzer, MP3). „Erneut erzeugen“ und „weitere Variante“
+    arbeiten nur aus ``resolved``. Ergebnisse werden nicht verändert; neue Läufe ergeben neue
+    Datensätze (``variant_of``). Musik läuft im Worker (``job``), daher Status und Fehler.
+    """
+
+    class Kind(models.TextChoices):
+        IMAGE = "image", "Bild"
+        MUSIC = "music", "Musik"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "wartet"
+        RUNNING = "running", "läuft"
+        DONE = "done", "fertig"
+        FAILED = "failed", "fehlgeschlagen"
+        CANCELLED = "cancelled", "abgebrochen"
+
+    kind = models.CharField("Art", max_length=10, choices=Kind.choices)
+    status = models.CharField(
+        "Status", max_length=12, choices=Status.choices, default=Status.PENDING
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Konto",
+    )
+    message = models.ForeignKey(
+        Message,
+        on_delete=models.CASCADE,
+        related_name="generations",
+        verbose_name="Antwort",
+    )
+    attachment = models.ForeignKey(
+        Attachment,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="generations",
+        verbose_name="Ergebnis",
+    )
+    ai_model = models.ForeignKey(
+        AIModel,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Modell",
+    )
+    requested = models.JSONField("verlangt", default=dict, blank=True)
+    resolved = models.JSONField("verwendet", default=dict, blank=True)
+    engine = models.JSONField("Motor", default=dict, blank=True)
+    postprocess = models.JSONField("Nachbearbeitung", default=dict, blank=True)
+    sources = models.JSONField("Vorlagen", default=list, blank=True)
+    variant_of = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="variants",
+        verbose_name="Variante von",
+    )
+    variant_index = models.PositiveSmallIntegerField("Variante", default=0)
+    reproducible = models.BooleanField("wiederholbar", default=False)
+    reproducible_reason = models.CharField("Grund", max_length=200, blank=True)
+    error = models.TextField("Fehler", blank=True)
+    job = models.ForeignKey(
+        Job,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="Hintergrundjob",
+    )
+    started = models.DateTimeField("begonnen", null=True, blank=True)
+    finished = models.DateTimeField("beendet", null=True, blank=True)
+    created = models.DateTimeField("angelegt", auto_now_add=True)
+
+    class Meta:
+        ordering = ["created", "id"]
+        verbose_name = "Erzeugung"
+        verbose_name_plural = "Erzeugungen"
+        indexes = [
+            models.Index(fields=["kind", "status"], name="chat_generation_kind_status"),
+        ]
+
+    def __str__(self):
+        return f"{self.get_kind_display()} #{self.pk} ({self.get_status_display()})"
+
+    @property
+    def open(self) -> bool:
+        return self.status in (self.Status.PENDING, self.Status.RUNNING)
 
 
 # Modellverwaltung (LM Studio): Laufzeitzustand und Belegung, eigenes Modul.

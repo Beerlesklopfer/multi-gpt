@@ -23,6 +23,8 @@
   <script src="{% static 'chat/chat.js' %}" defer></script>
   <script src="{% static 'chat/tool_code.js' %}" defer></script>
   <script src="{% static 'chat/image_mode.js' %}" defer></script>
+  <script src="{% static 'chat/music_mode.js' %}" defer></script>
+  <script src="{% static 'chat/music.js' %}" defer></script>
   <script src="{% static 'chat/tool_text.js' %}" defer></script>
   <script src="{% static 'chat/compare.js' %}" defer></script>
   <script src="{% static 'chat/input_options.js' %}" defer></script>
@@ -176,6 +178,7 @@
               <span class="web-search-model-hint" id="web-search-model-hint" hidden>Dieses Modell kann nicht selbst suchen – mit dem Schalter sucht MultiGPT vorab</span>
             {% endif %}
             {% include "chat/_image_mode.html" %}
+            {% include "chat/_music_mode.html" %}
           </div>
           {# Auswahl der MCP-Server (M4a-06) als aufklappbare Liste; chat.js füllt sie und zeigt sie, #}
           {# sobald das Konto Server nutzen darf – bei Modellen ohne Werkzeuge mit Grund statt Auswahl. #}

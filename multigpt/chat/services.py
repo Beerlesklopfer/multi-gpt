@@ -88,6 +88,7 @@ from . import (
     image_tools,  # noqa: F401 - registriert transform_image (Bildwerkzeuge, M9-03)
     images,  # registriert generate_image (Bilderzeugung, M9-01), System-Hinweis
     model_manager,
+    music,  # registriert generate_music (Musik, M11), System-Hinweis
     reasoning,
     sharing,
     tool_select,  # registriert find_tools (Werkzeuge nach Bedarf, M4a-12)
@@ -1497,6 +1498,7 @@ class _Loop:
         notes.append(websearch.system_hint(turn.user, turn.options, "web_search" in self.bindings))
         notes.append(websearch.pages.system_hint(self.bindings))  # fetch_url, crawl_site
         notes.append(images.system_hint(self.bindings))  # generate_image (M9-01)
+        notes.append(music.system_hint(self.bindings))  # generate_music (M11)
         notes.append(documents_pdf.system_hint(self.bindings))  # create_pdf
         notes.append(tool_select.system_hint(self.selection))  # find_tools (M4a-12)
         if self.state.get("trimmed"):

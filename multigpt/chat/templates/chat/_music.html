@@ -1,0 +1,46 @@
+{% load music_tags %}
+{# Songs einer Antwort (M11, chat/music.py, music.js): Stand, Abbrechen, Neu erzeugen, Variante, Werte. #}
+{# Das Audio selbst steht als Anhang (Player) in der Anhangsliste darüber. #}
+<ul class="music-list" aria-label="Songs">
+  {% for g in songs %}
+    <li class="music-card music-card-{{ g.status }}" data-music-id="{{ g.pk }}" data-music-status="{{ g.status }}"
+        data-api-status="{% url 'chat:api_music_status' g.pk %}"
+        data-api-cancel="{% url 'chat:api_music_cancel' g.pk %}"
+        data-api-again="{% url 'chat:api_music_again' g.pk %}">
+      <p class="music-card-head">
+        <span class="music-card-title">{% if g.resolved.instrumental %}Instrumentalstück{% else %}Song{% endif %}{% if g.variant_index %} · Variante {{ g.variant_index|add:1 }}{% endif %}</span>
+        {% if g.open %}
+          <span class="music-card-state" role="status">{% if g.status == "running" %}wird erzeugt{% else %}wartet{% endif %} – bis {{ g.resolved.duration_sec|clock }} min, dauert einige Minuten <span class="music-card-elapsed" data-started="{{ g.started|default:g.created|date:'c' }}"></span></span>
+        {% elif g.status == "done" %}
+          <span class="music-card-state">{{ g.resolved.seconds_delivered|clock }} min · Seed {{ g.resolved.seed }}</span>
+        {% elif g.status == "failed" %}
+          <span class="music-card-state music-card-error">fehlgeschlagen: {{ g.error }}</span>
+        {% else %}
+          <span class="music-card-state">abgebrochen</span>
+        {% endif %}
+      </p>
+      <div class="music-card-actions">
+        {% if g.open %}
+          {% if g.user_id == request.user.pk or can_write %}
+            <button type="button" class="button button-small" data-music-cancel>Abbrechen</button>
+          {% endif %}
+        {% elif can_write %}
+          <button type="button" class="button button-small" data-music-again title="Mit denselben Werten und demselben Seed noch einmal">Neu erzeugen</button>
+          <button type="button" class="button button-small" data-music-variant title="Gleiche Werte, nächster Seed">Weitere Variante</button>
+        {% endif %}
+      </div>
+      <details class="music-card-details">
+        <summary>Beschreibung, Liedtext und Werte</summary>
+        <dl class="music-card-values">
+          <dt>Beschreibung</dt><dd>{{ g.resolved.description }}</dd>
+          <dt>Modell</dt><dd>{{ g.ai_model.display_name|default:g.engine.model }}</dd>
+          <dt>Seed</dt><dd>{{ g.resolved.seed }}</dd>
+          <dt>Länge</dt><dd>bis {{ g.resolved.duration_sec|clock }} min{% if g.resolved.seconds_delivered %}, geliefert {{ g.resolved.seconds_delivered|clock }} min{% endif %}</dd>
+          {% if g.postprocess.treble %}<dt>Nachbearbeitung</dt><dd>Höhen +{{ g.postprocess.gain_db }} dB ab {{ g.postprocess.freq_hz }} Hz, Begrenzer {{ g.postprocess.limiter }}, MP3 {{ g.postprocess.bitrate }}</dd>{% elif g.postprocess.format %}<dt>Nachbearbeitung</dt><dd>MP3 {{ g.postprocess.bitrate }}</dd>{% endif %}
+          {% if g.reproducible %}<dt>Wiederholbar</dt><dd>{{ g.reproducible_reason }}</dd>{% endif %}
+        </dl>
+        <pre class="music-card-lyrics">{{ g.resolved.lyrics }}</pre>
+      </details>
+    </li>
+  {% endfor %}
+</ul>

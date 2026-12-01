@@ -1,0 +1,54 @@
+{% load music_tags %}{% music_mode_config as music_mode %}
+{% comment %}Modus „Musik“ (M11, music_mode.js): Die Nachricht ist die Beschreibung des Songs (Stil, Stimme,
+Instrumente, Tempo), der Liedtext steht im eigenen Feld. Der Song entsteht im Hintergrund.{% endcomment %}
+{% if music_mode.available %}
+  <div class="music-mode" id="music-mode" data-api-lyrics="{% url 'chat:api_music_lyrics' %}">
+    <label class="tool-switch music-mode-switch" for="music-mode-toggle">
+      <input type="checkbox" id="music-mode-toggle" aria-describedby="music-mode-hint">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Musik erzeugen</span>
+    </label>
+    <span class="sr-only" id="music-mode-hint">Die Nachricht beschreibt den Song (Stil, Stimme, Instrumente, Tempo) und geht direkt an das Musikmodell {{ music_mode.model_name }}. Der Song entsteht im Hintergrund und braucht einige Minuten.</span>
+    <div class="music-mode-options" id="music-mode-options" hidden>
+      <div class="music-mode-row">
+        {% if music_mode.models|length > 1 %}
+          <label class="image-mode-field"><span>Modell</span>
+            <select id="music-mode-model">
+              {% for m in music_mode.models %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}
+            </select>
+          </label>
+        {% else %}
+          <span class="image-mode-model">mit {{ music_mode.model_name }}</span>
+        {% endif %}
+        <label class="image-mode-field"><span>Länge bis</span>
+          <select id="music-mode-duration">
+            {% for value, label in music_mode.durations %}<option value="{{ value }}"{% if value == music_mode.default_seconds %} selected{% endif %}>{{ label }} min</option>{% endfor %}
+          </select>
+        </label>
+        <label class="image-mode-field">
+          <input type="checkbox" id="music-mode-instrumental">
+          <span>Instrumental</span>
+        </label>
+        <label class="image-mode-field" title="Gleicher Seed und gleiche Werte ergeben denselben Song. Leer = zufällig (wird gespeichert).">
+          <span>Seed</span>
+          <input type="number" id="music-mode-seed" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="zufällig">
+        </label>
+      </div>
+      <div class="music-mode-lyrics" id="music-mode-lyrics-box">
+        <label for="music-mode-lyrics">Liedtext <span class="music-mode-lyrics-help">mit Abschnittsmarken wie [verse], [chorus], [bridge] je auf eigener Zeile</span></label>
+        <textarea id="music-mode-lyrics" rows="3" maxlength="20000" spellcheck="true"
+                  placeholder="[verse]&#10;Erste Strophe …&#10;[chorus]&#10;Refrain …"></textarea>
+        <div class="music-mode-invent">
+          <label class="image-mode-field"><span>Sprache</span>
+            <select id="music-mode-language">
+              {% for code, label in music_mode.languages %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+            </select>
+          </label>
+          <button type="button" class="button button-small" id="music-mode-invent"
+                  title="Das gewählte Chatmodell schreibt einen Liedtext aus der Beschreibung im Eingabefeld (kostet wie eine Antwort).">Liedtext erfinden</button>
+        </div>
+      </div>
+      <p class="music-mode-note">Keine geschützten Texte Dritter, gemeinfreie Lieder gehen. Der Song erscheint nach einigen Minuten an der Antwort.</p>
+    </div>
+  </div>
+{% endif %}

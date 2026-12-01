@@ -34,7 +34,7 @@ PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8099
 LOG = sys.argv[2] if len(sys.argv) > 2 else "/tmp/fake_provider.jsonl"
 LOCK = threading.Lock()
 
-MODELS = ["fake-chat", "fake-image", "fake-image-2", "fake-stt", "fake-tts"]
+MODELS = ["fake-chat", "fake-image", "fake-image-2", "fake-stt", "fake-tts", "fake-music"]
 
 ANSWER = (
     "Hier ist eine **Antwort** zum Prüfen.\n\n"
@@ -162,8 +162,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {"text": "Hallo aus dem Mikrofon", "duration": 1.5})
         if path == "/v1/audio/speech":
             body = json.loads(raw or b"{}")
-            log({"path": path, "input": (body.get("input") or "")[:80], "voice": body.get("voice")})
-            return self._send(200, wav(1.0), "audio/wav")
+            log({"path": path, "model": body.get("model"), "input": (body.get("input") or "")[:80],
+                 "voice": body.get("voice"), "instructions": body.get("instructions"),
+                 "seed": body.get("seed"), "duration_sec": body.get("duration_sec")})
+            return self._send(200, wav(3.0 if body.get("model") == "fake-music" else 1.0), "audio/wav")
         self._json(404, {"error": {"message": "unknown endpoint"}})
 
     def _chat(self, body: dict):

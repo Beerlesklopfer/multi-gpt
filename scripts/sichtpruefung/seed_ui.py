@@ -50,11 +50,12 @@ image = model("fake-image", "Fake Bild", "image", can_edit_images=True, image_co
 image2 = model("fake-image-2", "Fake Bild 2", "image", can_edit_images=True, image_continue_max_chars=50)
 stt = model("fake-stt", "Fake Erkennung", "stt")
 tts = model("fake-tts", "Fake Vorlesen", "tts")
+song = model("fake-music", "Fake Musik", "music")
 
 for key in ("admin", "adult"):
     Role.objects.filter(key=key).update(
         can_images=True, can_voice=True, can_share=True, can_compute=True,
-        can_create_documents=True, all_models=True,
+        can_create_documents=True, all_models=True, can_music=True,
     )
 
 cs = ChatSettings.load() if hasattr(ChatSettings, "load") else ChatSettings.objects.first()

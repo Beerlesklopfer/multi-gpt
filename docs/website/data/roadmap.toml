@@ -688,13 +688,13 @@
 
 [[milestones]]
   id = "11"
-  status = "planned"
+  status = "done"
   [milestones.title]
     de = "Musik"
     en = "Music"
   [milestones.text]
-    de = "Geplant: Songs lokal über den eigenen Modellserver erzeugen (Eliezer mit MiniMax Music 3, bis 5 Minuten je Song; Liedtext vom Nutzer oder vom Chatmodell), mit gespeicherten Einstellungen samt Seed, damit sich ein Song gezielt wiederholen oder abwandeln lässt – dasselbe dann auch für Bilder."
-    en = "Planned: create songs locally via your own model server (Eliezer with MiniMax Music 3, up to 5 minutes per song; lyrics from the user or the chat model), with stored settings including the seed so a song can be repeated or varied on purpose – and the same for images."
+    de = "Umgesetzt (erscheint mit der nächsten Version): Songs lokal über den eigenen Modellserver (Eliezer mit MiniMax Music 3, bis 5 Minuten je Song) im Hintergrund erzeugen, als MP3 mit Höhenanhebung; Liedtext vom Nutzer oder vom Chatmodell, instrumental möglich. Jede Erzeugung speichert ihre Werte samt Seed: Neu erzeugen und weitere Varianten; für Bilder ebenso festgehalten."
+    en = "Done (ships with the next version): create songs locally via your own model server (Eliezer with MiniMax Music 3, up to 5 minutes per song) in the background, as MP3 with a treble lift; lyrics from the user or the chat model, instrumental possible. Every generation stores its values including the seed: regenerate and further variants; recorded for images too."
 
 
 [[milestones]]

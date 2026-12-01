@@ -42,6 +42,7 @@ class RoleAdmin(admin.ModelAdmin):
         "all_models",
         "can_web_search",
         "can_images",
+        "can_music",
         "can_voice",
         "can_upload_documents",
         "can_share",
@@ -62,6 +63,8 @@ class RoleAdmin(admin.ModelAdmin):
                 "fields": (
                     "can_web_search",
                     "can_images",
+                    "can_music",
+                    "music_max_seconds",
                     "can_voice",
                     "can_upload_documents",
                     "can_share",

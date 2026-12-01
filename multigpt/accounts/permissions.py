@@ -48,6 +48,7 @@ class Action(enum.StrEnum):
     USE_MODEL = "use_model"
     WEB_SEARCH = "web_search"
     IMAGES = "images"
+    MUSIC = "music"
     VOICE = "voice"
     UPLOAD_DOCUMENTS = "upload_documents"
     SHARE = "share"
@@ -70,6 +71,7 @@ class Action(enum.StrEnum):
 _ROLE_FLAGS = {
     Action.WEB_SEARCH: "can_web_search",
     Action.IMAGES: "can_images",
+    Action.MUSIC: "can_music",
     Action.VOICE: "can_voice",
     Action.UPLOAD_DOCUMENTS: "can_upload_documents",
     Action.SHARE: "can_share",

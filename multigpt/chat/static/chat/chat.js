@@ -1710,7 +1710,12 @@
       }
       // Modus „Bild“ bzw. Hinweis bei Bildwunsch ohne Werkzeuge (image_mode.js, M9-01).
       const imageMode = window.MultiGPT.imageMode;
-      if (imageMode && !imageMode.beforeSend(text)) {
+      // Modus „Musik“ (music_mode.js, M11) schließt „Bild“ aus.
+      const musicMode = window.MultiGPT.musicMode?.isActive?.() ? window.MultiGPT.musicMode : null;
+      if (musicMode && !musicMode.beforeSend(text)) {
+        return;
+      }
+      if (!musicMode && imageMode && !imageMode.beforeSend(text)) {
         return;
       }
       storageSet(STORAGE_KEY, String(model.id));
@@ -1718,13 +1723,19 @@
       const leaf = window.MultiGPT.sharing?.leafId() ?? null;
       const userEl = appendMessage("user", "Du", text);
       attachments?.commit(userEl);
-      const assistantEl = appendMessage("assistant", imageMode?.label() || model.name, "");
+      const assistantEl = appendMessage(
+        "assistant",
+        musicMode?.label() || imageMode?.label() || model.name,
+        "",
+      );
       textarea.value = "";
       autosize();
       scrollToBottom();
       const payload = { content: text, model: model.id, ...(leaf ? { leaf } : {}) };
       const full = withTools(payload);
-      await runStream(imageMode?.extend(full) ?? full, assistantEl, {
+      const outgoing = musicMode ? musicMode.extend(full) : (imageMode?.extend(full) ?? full);
+      musicMode?.sent();
+      await runStream(outgoing, assistantEl, {
         userEl,
         restoreText: text,
       });

@@ -976,6 +976,8 @@ class ProviderAdapter:
 
     # Längste Wartezeit auf ein Bild; ``registry.get_adapter`` setzt sie aus den Einstellungen.
     image_timeout_seconds: float = 1200.0
+    # Längste Wartezeit auf einen Song (M11, settings.MUSIC_TIMEOUT_SECONDS).
+    music_timeout_seconds: float = 3600.0
 
     def __init__(self, provider: Provider):
         self.provider = provider
@@ -1081,6 +1083,14 @@ class ProviderAdapter:
     def speak(self, model_id: str, text: str, voice: str | None = None) -> SpeechResult:
         """Text vorlesen (M10-02): Audiodatei zu ``text``, nicht streamend. ``voice``: Name der
         Stimme oder ``None`` (Standard). Fehler als ``ProviderError``."""
+        raise NotImplementedError
+
+    def generate_music(
+        self, model_id: str, lyrics: str, description: str, duration_sec: int, seed: int
+    ) -> bytes:
+        """Song erzeugen (M11), nicht streamend: WAV-Datei. ``lyrics`` mit Abschnittsmarken
+        (``[verse]``, ``[chorus]`` …; instrumental nur Marken), ``description`` Stil, Stimme,
+        Instrumente, Tempo; ``duration_sec`` ist eine Obergrenze. Fehler als ``ProviderError``."""
         raise NotImplementedError
 
     def list_voices(self, timeout: float = 5) -> list[str]:

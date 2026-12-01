@@ -469,6 +469,20 @@ def _stream(request, conversation: Conversation):
         return api_images.rerun(
             request, conversation, data, rerun, error=_error, event_stream=_event_stream
         )
+    from . import api_music  # Modus „Musik“ (M11), späte Einbindung gegen Importzyklen
+
+    if api_music.rerun_blocked(conversation, data):
+        return _error(api_music.MSG_USE_CARD, 409)
+    if data.get("music") is not None:
+        # Modus „Musik“ (M11): Song im Worker, ohne Chatmodell.
+        return api_music.stream(
+            request,
+            conversation,
+            data,
+            error=_error,
+            event_stream=_event_stream,
+            parse_pk=_optional_pk,
+        )
     if data.get("image") is not None:
         # Modus „Bild“ (M9-01): direkt an das Bildmodell, ohne Chatmodell.
         return api_images.stream(

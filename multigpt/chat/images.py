@@ -599,12 +599,74 @@ def _store_all(message, ai_model, result, prompt, quality, size, user, count, **
     images_out = result.images[:count]
     attachments = []
     usage_parts = _split_usage(result.usage, len(images_out))
-    for image, part in zip(images_out, usage_parts, strict=True):
+    for index, (image, part) in enumerate(zip(images_out, usage_parts, strict=True)):
         attachment = _store(message, ai_model, image, prompt, **store_kwargs)
         _book(attachment, ai_model, {f"image:{quality}:{size}": 1}, part, user)
         attachment.refresh_from_db(fields=["cost"])
         attachments.append(attachment)
+        _record(
+            user,
+            message,
+            ai_model,
+            attachment,
+            prompt,
+            quality,
+            size,
+            count,
+            index,
+            image,
+            store_kwargs,
+        )
     return attachments
+
+
+IMAGE_NOT_REPRODUCIBLE = (
+    "Der Bildanbieter meldet keinen Seed; ein neuer Aufruf ergibt ein anderes Bild."
+)
+
+
+def _record(
+    user, message, ai_model, attachment, prompt, quality, size, count, index, image, store_kwargs
+) -> None:
+    """Erzeugungsdatensatz (M11-01) je Bild; ein Fehler hier verhindert das Bild nicht."""
+    from django.utils import timezone
+
+    from .models import Generation
+
+    source = store_kwargs.get("source")
+    target = store_kwargs.get("target")
+    resolved = {"prompt": prompt, "quality": quality, "size": size, "count": count}
+    if target:
+        resolved["target"] = f"{target[0]}x{target[1]}"
+    revised = getattr(image, "revised_prompt", "") or ""
+    if revised:
+        resolved["revised_prompt"] = revised
+    try:
+        now = timezone.now()
+        Generation.objects.create(
+            kind=Generation.Kind.IMAGE,
+            status=Generation.Status.DONE,
+            user=user,
+            message=message,
+            attachment=attachment,
+            ai_model=ai_model,
+            requested={"prompt": prompt, "quality": quality, "size": size, "count": count},
+            resolved=resolved,
+            engine={
+                "provider": ai_model.provider.name,
+                "provider_kind": ai_model.provider.kind,
+                "model": ai_model.model_id,
+            },
+            postprocess={"width": attachment.width, "height": attachment.height} if target else {},
+            sources=[source.pk] if source is not None else [],
+            variant_index=index,
+            reproducible=False,
+            reproducible_reason=IMAGE_NOT_REPRODUCIBLE,
+            started=now,
+            finished=now,
+        )
+    except Exception as exc:  # noqa: BLE001 - der Datensatz ist Zusatz, das Bild zählt
+        logger.error("Erzeugungsdatensatz für Bild %s fehlt: %s", attachment.pk, type(exc).__name__)
 
 
 def _split_usage(usage, parts: int) -> list:

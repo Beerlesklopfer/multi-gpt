@@ -30,7 +30,7 @@ from django.utils import timezone
 
 from multigpt.chat import citations, services, tooling, tools_python
 from multigpt.chat import sources as source_refs
-from multigpt.chat.models import Attachment, Conversation, Message, ToolCall
+from multigpt.chat.models import Attachment, Conversation, Generation, Message, ToolCall
 
 from . import chats
 from . import scopes as S
@@ -42,6 +42,7 @@ logger = logging.getLogger(__name__)
 BUILTIN_NAMES = (
     "create_pdf",
     "generate_image",
+    "generate_music",
     "run_python",
     "fetch_url",
     "web_search",
@@ -53,6 +54,9 @@ MCP_NOTES = {
     "create_pdf": "Über MCP kommt das PDF direkt im Ergebnis (Ressource application/pdf), "
     "große Dateien nur als Verweis (resource_link, abholen mit get_file).",
     "generate_image": "Über MCP kommt das Bild direkt im Ergebnis (Inhalt vom Typ image).",
+    "generate_music": "Über MCP kommt sofort die Nummer der Erzeugung (generation_ids); der Song "
+    "entsteht im Hintergrund (Minuten). Den Stand zeigt music_status, die fertige MP3 kommt dort "
+    "im Ergebnis bzw. über get_file.",
     "run_python": "Über MCP kommt die Ausgabe als Text (Exit-Status, Laufzeit, stdout, "
     "stderr); erzeugte PNG/JPEG/WebP als Bild, SVG als Ressource (image/svg+xml), PDF als "
     "Ressource bzw. groß nur als Verweis (abholen mit get_file). Hat der Code nur SVG "
@@ -147,6 +151,9 @@ def _handler(name: str):
         }
         if sources.refs:
             data["sources"] = sources.items()
+        generations = list(Generation.objects.filter(message=message).values_list("pk", flat=True))
+        if generations:
+            data["generation_ids"] = generations
         text = outcome.text
         if attachments:
             ids = ", ".join(f"#{a['attachment_id']}" for a in attachments)
@@ -169,7 +176,61 @@ for _name in BUILTIN_NAMES:
             input_schema=_builtin.spec.parameters,
             handler=_handler(_name),
             read_only=_name in ("fetch_url", "web_search"),
-            open_world=_name in ("fetch_url", "web_search", "generate_image"),
+            open_world=_name in ("fetch_url", "web_search", "generate_image", "generate_music"),
             available=_available(_name),
         )
     )
+
+
+def _music_status(ctx, args) -> ToolOutput:
+    """Stand eines Songs (M11); fertig mit der MP3 im Ergebnis."""
+    from multigpt.accounts.permissions import Action, can
+    from multigpt.chat import api_music
+
+    raw = args.get("generation_id")
+    if isinstance(raw, bool) or not isinstance(raw, int):
+        raise ToolFailure("generation_id fehlt oder ist keine Zahl.")
+    generation = (
+        Generation.objects.select_related("message__conversation", "ai_model", "attachment")
+        .filter(pk=raw, kind=Generation.Kind.MUSIC)
+        .first()
+    )
+    if generation is None or not (
+        generation.user_id == ctx.user.pk
+        or can(ctx.user, Action.READ, generation.message.conversation)
+    ):
+        raise ToolFailure("Song nicht gefunden.")
+    data = api_music.serialize(generation)
+    data.pop("attachment", None)
+    files = []
+    if generation.attachment_id:
+        data["attachment_id"] = generation.attachment_id
+        files = _file_items([generation.attachment])
+    text = f"Song #{generation.pk}: {generation.get_status_display()}."
+    if generation.error:
+        text += f" {generation.error}"
+    if generation.attachment_id:
+        text += f" MP3: Anhang #{generation.attachment_id} (abholen mit get_file)."
+    return ToolOutput(text, data, generation.status == Generation.Status.FAILED, files=files)
+
+
+register(
+    NodeTool(
+        name="music_status",
+        title="Stand eines Songs",
+        description="Stand eines mit generate_music bestellten Songs (wartet, läuft, fertig, "
+        "fehlgeschlagen, abgebrochen); fertig mit der MP3 im Ergebnis.",
+        scopes=(S.TOOLS_RUN,),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "generation_id": {"type": "integer", "description": "Nummer aus generate_music."}
+            },
+            "required": ["generation_id"],
+        },
+        handler=_music_status,
+        read_only=True,
+        open_world=False,
+        available=_available("generate_music"),
+    )
+)

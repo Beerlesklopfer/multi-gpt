@@ -8,6 +8,7 @@ from . import (
     api_collections,
     api_documents,
     api_manage,
+    api_music,
     api_projects,
     api_sharing,
     api_speech,
@@ -65,6 +66,11 @@ urlpatterns = [
         api_attachments.copy_to_draft,
         name="api_attachment_copy",
     ),
+    # Musik (M11, api_music.py)
+    path("music/lyrics/", api_music.lyrics, name="api_music_lyrics"),
+    path("music/<int:pk>/", api_music.status, name="api_music_status"),
+    path("music/<int:pk>/cancel/", api_music.cancel, name="api_music_cancel"),
+    path("music/<int:pk>/again/", api_music.again, name="api_music_again"),
     # Sprache (M10, api_speech.py)
     path("speech/transcribe/", api_speech.transcribe, name="api_speech_transcribe"),
     path("speech/voices/", api_speech.voices, name="api_speech_voices"),

@@ -108,7 +108,7 @@ _CAPABILITY_PATTERNS = [
         re.compile(r"dall-e|gpt-image|chatgpt-image|(^|/)imagen|gemini-[\w.-]*-image|nano-banana"),
         IMAGE,
     ),
-    (re.compile(r"lyria|musicgen|(^|[-_./])music([-_.]|$)"), MUSIC),
+    (re.compile(r"lyria|musicgen|(^|[-_./])music\d*([-_.]|$)"), MUSIC),
 ]
 
 
@@ -179,9 +179,9 @@ def from_catalog(entry) -> Detected:
     ``capabilities.vision``. Werkzeugfähigkeit meldet Eliezer nicht: Heuristik nach Modell-ID."""
     if entry.type == "embedding":
         return Detected(capability=EMBEDDING, tools=False, vision=False, source="lmstudio")
-    if entry.type in ("stt", "tts"):  # Eliezer: Whisper bzw. Chatterbox/CosyVoice (M10)
+    if entry.type in ("stt", "tts", "music"):  # Eliezer: Whisper, Chatterbox (M10), MiniMax (M11)
         return Detected(
-            capability=STT if entry.type == "stt" else TTS,
+            capability={"stt": STT, "tts": TTS, "music": MUSIC}[entry.type],
             tools=False,
             vision=False,
             source="lmstudio",

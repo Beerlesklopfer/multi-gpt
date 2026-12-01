@@ -412,6 +412,7 @@ def audio_of(message: Message) -> Attachment | None:
     """Die erzeugte Audiodatei der Antwort, falls vorgelesen."""
     return (
         Attachment.objects.filter(message=message, kind=Attachment.Kind.AUDIO, owner__isnull=True)
+        .exclude(original_name__startswith="song-")  # Songs (M11) sind kein Vorlesen
         .order_by("-created", "-id")
         .first()
     )

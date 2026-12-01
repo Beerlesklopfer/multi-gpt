@@ -401,7 +401,7 @@
   }
 
   function audioOf(article) {
-    return article.querySelector("audio.attachment-audio");
+    return article.querySelector("audio.attachment-audio:not(.attachment-song)");
   }
 
   function wire(audio, button) {

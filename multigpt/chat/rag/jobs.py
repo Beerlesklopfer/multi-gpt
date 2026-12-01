@@ -30,7 +30,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Case, F, IntegerField, Value, When
+from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.utils import timezone
 
 from ..models import Document, IndexRun, Job
@@ -123,6 +123,8 @@ def enqueue_index(document: Document, run: IndexRun | None = None) -> Job:
 # Reihenfolge beim Abholen: kleine, von Menschen ausgelöste Läufe vor großen.
 URGENT_RUN_KINDS = (IndexRun.Kind.UPLOAD, IndexRun.Kind.REINDEX_DOCUMENTS)
 PRIORITY = Case(
+    # Songs (M11) bestellt ein Mensch und wartet darauf: vor allen Indexierungen.
+    When(kind=Job.Kind.GENERATE_MUSIC, then=Value(0)),
     When(run__kind__in=URGENT_RUN_KINDS, then=Value(0)),
     default=Value(1),
     output_field=IntegerField(),
@@ -139,7 +141,7 @@ def claim_next(urgent_only: bool = False) -> Job | None:
     with transaction.atomic():
         qs = Job.objects.select_for_update(skip_locked=True, of=("self",))
         if urgent_only:
-            qs = qs.filter(run__kind__in=URGENT_RUN_KINDS)
+            qs = qs.filter(Q(run__kind__in=URGENT_RUN_KINDS) | Q(kind=Job.Kind.GENERATE_MUSIC))
         job = (
             qs.filter(status=Job.Status.PENDING, run_after__lte=now)
             # Nachzügler eines Laufs, der gerade abgebrochen wird, nicht mehr starten;
@@ -537,6 +539,13 @@ def _run_index_document(job: Job, should_stop: Callable[[], bool]) -> str:
     return ""
 
 
+def _run_generate_music(job: Job, should_stop: Callable[[], bool]) -> str:
+    # Musik (M11); späte Einbindung gegen Importzyklen.
+    from .. import music
+
+    return music.run_job(job, should_stop)
+
+
 def _run_scan_directory(job: Job, should_stop: Callable[[], bool]) -> str:
     # Verzeichnisquellen (Agent crawler); späte Einbindung gegen Importzyklen.
     from multigpt.rag import crawl
@@ -547,6 +556,7 @@ def _run_scan_directory(job: Job, should_stop: Callable[[], bool]) -> str:
 HANDLERS: dict[str, Callable[[Job, Callable[[], bool]], str]] = {
     Job.Kind.INDEX_DOCUMENT: _run_index_document,
     Job.Kind.SCAN_DIRECTORY: _run_scan_directory,
+    Job.Kind.GENERATE_MUSIC: _run_generate_music,
 }
 
 

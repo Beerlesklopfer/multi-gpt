@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django.contrib.auth.models import AbstractUser, Group
 from django.contrib.auth.models import UserManager as DjangoUserManager
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 
@@ -63,6 +63,14 @@ class Role(models.Model):
     can_web_search = models.BooleanField("Websuche", default=False)
     can_images = models.BooleanField("Bilder erzeugen und bearbeiten", default=False)
     can_voice = models.BooleanField("Sprache (Aufnahme und Vorlesen)", default=False)
+    can_music = models.BooleanField("Musik erzeugen", default=False)  # M11
+    music_max_seconds = models.PositiveIntegerField(
+        "Höchstlänge je Song (Sekunden)",
+        default=1200,
+        validators=[MinValueValidator(10), MaxValueValidator(3600)],
+        help_text="Längster Song, den das Konto bestellen darf. Wirksam ist höchstens, was das "
+        "Musikmodell kann (MiniMax Music 3 über Eliezer: 300 s).",
+    )
     can_upload_documents = models.BooleanField("Dokumente hochladen", default=False)
     can_share = models.BooleanField("Mit Gruppen teilen", default=False)
     can_compute = models.BooleanField(

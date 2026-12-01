@@ -166,6 +166,9 @@ MSG_EMPTY_IMAGE_PROMPT = "Bitte beschreiben, welches Bild erzeugt werden soll."
 # für Absatz) brauchen lange Lesezeiten. Antworten der Sprachausgabe sind Audiodateien.
 AUDIO_TIMEOUT = httpx.Timeout(connect=10.0, read=900.0, write=120.0, pool=10.0)
 SPEECH_MAX_RESPONSE_BYTES = 80 * 1024 * 1024
+# Musik (M11): WAV 16 Bit Stereo 44,1 kHz ≈ 10,6 MB je Minute; 20 min passen unter die Grenze.
+MUSIC_MAX_RESPONSE_BYTES = 256 * 1024 * 1024
+MSG_INVALID_MUSIC_ANSWER = "Der Modellserver hat keine WAV-Datei als Song geliefert."
 MSG_EMPTY_AUDIO = "Es wurde keine Aufnahme übergeben."
 MSG_EMPTY_SPEECH_TEXT = "Es gibt keinen Text zum Vorlesen."
 MSG_INVALID_AUDIO_ANSWER = "Der Anbieter hat eine unerwartete Antwort der Sprachfunktion geliefert."
@@ -636,10 +639,12 @@ class OpenAICompatAdapter(ProviderAdapter):
     #: Eliezer und LM Studio liefern bei der Erkennung auch ohne Wunsch Dauer und Segmente.
     verbose_transcription = False
 
-    def _audio_request(self, path: str, what: str, model_id: str, **request) -> httpx.Response:
+    def _audio_request(
+        self, path: str, what: str, model_id: str, timeout=None, **request
+    ) -> httpx.Response:
         """Anfrage der Sprachfunktionen: senden, Fehler übersetzen (``http_error_message``)."""
         try:
-            with httpx.Client(timeout=AUDIO_TIMEOUT) as client:
+            with httpx.Client(timeout=timeout or AUDIO_TIMEOUT) as client:
                 response = client.post(
                     f"{self.base_url}/{path}", headers=self._headers(), **request
                 )
@@ -735,6 +740,33 @@ class OpenAICompatAdapter(ProviderAdapter):
             raise ProviderError(MSG_AUDIO_TOO_LARGE)
         mime_type, extension = _SPEECH_TYPES[fmt]
         return SpeechResult(data, mime_type, extension)
+
+    def generate_music(
+        self, model_id: str, lyrics: str, description: str, duration_sec: int, seed: int
+    ) -> bytes:
+        """``POST /audio/speech`` eines Musikmodells (Eliezer, MiniMax Music 3): ``input`` ist der
+        Liedtext, ``instructions`` die Beschreibung; Antwort ist die WAV-Datei selbst."""
+        body = {
+            "model": model_id,
+            "input": lyrics,
+            "instructions": description,
+            "duration_sec": int(duration_sec),
+            "seed": int(seed),
+            "response_format": "wav",
+        }
+        response = self._audio_request(
+            "audio/speech",
+            "Musik",
+            model_id,
+            timeout=image_timeout(self.music_timeout_seconds),
+            json=body,
+        )
+        data = response.content
+        if len(data) > MUSIC_MAX_RESPONSE_BYTES:
+            raise ProviderError(MSG_AUDIO_TOO_LARGE)
+        if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+            raise ProviderError(MSG_INVALID_MUSIC_ANSWER)
+        return data
 
     def list_voices(self, timeout: float = 5) -> list[str]:
         """``GET /audio/voices`` (Eliezer: ``{"voices": [...]}``); OpenAI kennt keine Liste."""

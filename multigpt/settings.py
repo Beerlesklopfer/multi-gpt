@@ -227,6 +227,9 @@ IMAGE_CONTINUE_MAX_CHARS = env.int("IMAGE_CONTINUE_MAX_CHARS", default=200)
 # Chatmodelle; das dauert mitunter länger als 5 Minuten. Der Chat-Stream sendet währenddessen
 # Lebenszeichen, damit nginx (proxy_read_timeout 300 s) die Verbindung offen hält.
 IMAGE_TIMEOUT_SECONDS = env.int("IMAGE_TIMEOUT_SECONDS", default=1200)
+# Längste Wartezeit auf einen Song (Sekunden, M11). Songs laufen im Worker, nicht im Webprozess;
+# MiniMax Music 3 braucht für 5 Minuten Song gut 20 Minuten.
+MUSIC_TIMEOUT_SECONDS = env.int("MUSIC_TIMEOUT_SECONDS", default=3600)
 OCR_LANGUAGES = env("OCR_LANGUAGES", default="deu+eng")
 JOB_MAX_ATTEMPTS = env.int("JOB_MAX_ATTEMPTS", default=5)
 

@@ -47,6 +47,7 @@ UNITS = {
     "web_fetch": ("Webabruf beim Anbieter, je Aufruf", 1),
     "image": ("Bild, je Stück (Varianten image:<qualität>[:<größe>])", 1),
     "audio_minute": ("Audio, je Minute (Spracherkennung)", 1),
+    "audio_second": ("Audio, je Sekunde (Musik)", 1),
     "tts_characters": ("Sprachausgabe, je 1 Mio. Zeichen", 1_000_000),
     "request": ("Anfrage, je Aufruf", 1),
     "runtime_minute": ("Container-Laufzeit, je Minute", 1),

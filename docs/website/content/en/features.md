@@ -1,7 +1,7 @@
 ---
 title: "Features"
 description: "What MultiGPT does, as of 0.4.2: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, images, voice, tools via MCP, the runner, family accounts with roles and budgets."
-lead: "What MultiGPT does today, how to use it and where its limits are – as of version 0.4.2. Done: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, creating and editing images, voice, tools via MCP, the runner and family accounts with roles and budgets. Since 0.4.2 also sharing projects, backup and administration via mgpt-ctl. Planned: music, background jobs and the actual scratchpad."
+lead: "What MultiGPT does today, how to use it and where its limits are – as of version 0.4.2. Done: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, creating and editing images, voice, tools via MCP, the runner and family accounts with roles and budgets. Since 0.4.2 also sharing projects, backup and administration via mgpt-ctl. Music is done and ships with the next version; planned: background jobs and the actual scratchpad."
 menus:
   main:
     weight: 10
@@ -107,8 +107,8 @@ which model variant fits into memory.
 
 Limits: Eliezer does not report whether a model supports tools – MultiGPT guesses this from the
 model name. An image job takes the graphics card for itself; chat models with device "auto" move
-to the CPU meanwhile, others are unloaded. Eliezer already makes music, MultiGPT does not use it
-yet (milestone 11). Running Eliezer through the runner is not available yet.
+to the CPU meanwhile, others are unloaded; a song does the same. Running Eliezer through the runner
+is not available yet.
 
 ## Your own documents and citations
 
@@ -399,15 +399,25 @@ provider and model settings, and checks the sandbox – without the admin interf
 Likewise **backup:** `mgpt-ctl backup` stores the database, media and configuration in one
 archive, daily via a timer if you like; the wiki describes restoring, upgrading and removal.
 
+## Music
+
+{{< status "done" "11" >}}
+
+Ships with the next version. In **"Create music"** mode you describe the song (style, voice,
+instruments, tempo) and enter the lyrics with sections like `[verse]` and `[chorus]` – or let the chat
+model write them and edit them afterwards. Instrumental works without lyrics. The song is made in the
+background on your own model server Eliezer (MiniMax Music 3) and shows up after a few minutes as an
+MP3 with a player on the answer, even if the page was closed meanwhile. A chat model can also order a
+song through a tool.
+
+Every song stores its values including the **seed**: "Regenerate" gives the same song, "Another
+variant" the next one. When converting to MP3, MultiGPT lifts the muffled treble (adjustable in the
+admin) and bills per second. The right to do so and the maximum length are part of the role.
+
+Limits: at most 5 minutes per song (Eliezer), a song takes about four to five times its length,
+cancelling only stops the wait. No copyrighted lyrics of others.
+
 ## Planned
-
-### Music
-
-{{< status "planned" "11" >}}
-
-Create songs locally via Eliezer (MiniMax Music 3, which Eliezer already supports), with stored
-settings including the seed so a result
-can be repeated or varied.
 
 ### Background jobs
 

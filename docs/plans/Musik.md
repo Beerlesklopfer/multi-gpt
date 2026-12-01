@@ -1,7 +1,10 @@
 # M11 Musik: Songs über den Modellserver Eliezer
 
 Planungsstand: 2026-11-28 (umgestellt vom Entwurf vom 2026-11-27, der acestep.cpp neu in Eliezer
-einbauen wollte). Noch keine Umsetzung.
+einbauen wollte). **Umgesetzt 2026-12-01** (Beschreibung in [Implementierung.md](../Implementierung.md),
+M11). Abweichungen vom Plan: alle Songs laufen im Worker (auch kurze, kein Stream mit Lebenszeichen);
+„Neu erzeugen“ und „weitere Variante“ sind weitere Songs an derselben Antwort statt Versionen über
+`Message.parent`; lange Songs brauchten kein neues M17, der vorhandene Job-Worker reicht.
 
 ## Anlass und Umfang
 
@@ -146,7 +149,7 @@ Sprachmodells mitspeichern. Quellen: `app/engines.py`, `app/klang.py` des Projek
 | M11-03 Musik im Chat | Fähigkeit, Adapter, Werkzeug, Modus „Musik“, Audio-Anhang mit Player, Versionen, Rechte, Kosten, MCP; kurze Songs im Stream mit Lebenszeichen | Song im Chat, Variante mit Seed + 1, Jugendkonto ohne Recht sieht das Werkzeug nicht |
 | M11-04 Liedtext erfinden | Chatmodell schreibt den Liedtext (Abschnitte, Sprache), Nutzer kann ihn vor dem Erzeugen ändern | Song aus einer Beschreibung ohne Liedtext |
 | M11-05 Lange Songs | über den Worker (setzt M17 voraus), Abbrechen | 5-Minuten-Song ohne offene Seite |
-| M11-06 Eliezer erweitern | Issues bei Eliezer: verwendete Werte melden, Abbrechen, längere Songs, ggf. ACE-Step als zweites Modell, Song beschreiben | je nach Umsetzung in Eliezer |
+| M11-06 Eliezer erweitern | Issues angelegt 2026-12-01: eliezer#5 (verwendete Werte), #6 (Abbrechen), #7 (längere Songs), #8 (ACE-Step, Song beschreiben) | je nach Umsetzung in Eliezer |
 | M11-07 Doku | Wiki „Musik“, Website, Release-Notes | – |
 
 ## Offene Fragen
