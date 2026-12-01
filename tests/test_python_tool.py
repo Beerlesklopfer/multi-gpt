@@ -1088,6 +1088,11 @@ def test_admin_rejects_limits_above_maximum(admin_client, monkeypatch):
         "speech_max_seconds": 120,
         "speech_max_upload_mb": 25,
         "speech_max_chars": 4000,
+        # Musik (M11): Pflichtfelder der Nachbearbeitung
+        "music_treble_gain_db": 6,
+        "music_treble_freq_khz": 12,
+        "music_treble_width": 0.7,
+        "music_limiter": 0.95,
     }
     response = admin_client.post(url, data)
     assert response.status_code == 200  # Formular mit Fehler
