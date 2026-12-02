@@ -256,8 +256,11 @@ def again(request, pk: int):
     data = _json_body(request)
     if data is None or not isinstance(data.get("variant", False), bool):
         return _error("Ungültige Anfrage.", 400)
+    seed = data.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+        return _error(music.MSG_BAD_SEED, 400)
     try:
-        new = music.again(request.user, generation, variant=data.get("variant", False))
+        new = music.again(request.user, generation, variant=data.get("variant", False), seed=seed)
     except music.MusicError as exc:
         return _error(exc.message, exc.status)
     return JsonResponse(serialize(new), status=201)

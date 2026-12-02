@@ -27,6 +27,11 @@
         {% elif can_write %}
           <button type="button" class="button button-small" data-music-variant title="Neue Version: gleiche Werte, nächster Seed – ein anderer Song">Weitere Variante</button>
           <button type="button" class="button button-small" data-music-again title="Neue Version mit denselben Werten und demselben Seed – derselbe Song">Wiederholen</button>
+          <span class="music-card-seed">
+            <label for="music-seed-{{ g.pk }}">Seed</label>
+            <input type="number" id="music-seed-{{ g.pk }}" min="0" max="2147483647" step="1" inputmode="numeric" value="{{ g.resolved.seed }}" data-music-seed-input>
+            <button type="button" class="button button-small" data-music-seed title="Neue Version mit diesem Seed, sonst gleiche Werte">Mit diesem Seed</button>
+          </span>
         {% endif %}
       </div>
       <details class="music-card-details">

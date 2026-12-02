@@ -105,7 +105,9 @@
   }
 
   document.addEventListener("click", async (event) => {
-    const button = event.target.closest("[data-music-cancel], [data-music-again], [data-music-variant]");
+    const button = event.target.closest(
+      "[data-music-cancel], [data-music-again], [data-music-variant], [data-music-seed]",
+    );
     const card = button?.closest(".music-card");
     if (!card) {
       return;
@@ -115,6 +117,14 @@
       if (button.hasAttribute("data-music-cancel")) {
         await post(card.dataset.apiCancel);
         say("Der Song wird abgebrochen.");
+      } else if (button.hasAttribute("data-music-seed")) {
+        const raw = card.querySelector("[data-music-seed-input]")?.value.trim() || "";
+        const seed = Number(raw);
+        if (!/^\d+$/.test(raw) || seed > 2147483647) {
+          throw new Error("Der Seed muss eine ganze Zahl von 0 bis 2147483647 sein.");
+        }
+        await post(card.dataset.apiAgain, { variant: false, seed });
+        say(`Eine neue Version mit Seed ${seed} wird erzeugt.`);
       } else {
         const variant = button.hasAttribute("data-music-variant");
         await post(card.dataset.apiAgain, { variant });

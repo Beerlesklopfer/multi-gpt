@@ -5102,3 +5102,20 @@ span.message-source-link {
 .attachment-song {
   width: min(100%, 28rem);
 }
+
+.music-card-seed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.music-card-seed label,
+.music-card-seed button {
+  white-space: nowrap;
+}
+
+.music-card-seed input {
+  width: 7.5rem;
+  min-width: 0;
+}

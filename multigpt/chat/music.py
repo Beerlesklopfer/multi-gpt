@@ -60,7 +60,30 @@ DEFAULT_SECONDS = 120
 ENGINE_MAX_SECONDS = 300
 SEED_MAX = 2**31 - 1
 MAX_SONGS_PER_ANSWER = 3
-INSTRUMENTAL_LYRICS = "[intro]\n[instrumental]\n[outro]"
+INSTRUMENTAL_LYRICS = "[Intro]\n[Instrumental]\n[Outro]"
+# Abschnittsmarken in der Schreibweise der Modellkarte von MiniMax Music 3 (groß, eigene Zeile);
+# deutsche und klein geschriebene Eingaben werden darauf abgebildet.
+SECTION_TAGS = {
+    "intro": "Intro",
+    "verse": "Verse",
+    "strophe": "Verse",
+    "pre-chorus": "Pre-Chorus",
+    "pre chorus": "Pre-Chorus",
+    "prechorus": "Pre-Chorus",
+    "chorus": "Chorus",
+    "refrain": "Chorus",
+    "post-chorus": "Post-Chorus",
+    "post chorus": "Post-Chorus",
+    "bridge": "Bridge",
+    "instrumental": "Instrumental",
+    "inst": "Instrumental",
+    "zwischenspiel": "Instrumental",
+    "solo": "Solo",
+    "outro": "Outro",
+    "hook": "Hook",
+    "interlude": "Interlude",
+    "break": "Break",
+}
 MP3_BITRATE = "192k"
 FFMPEG_TIMEOUT = 600
 MP3_MAX_BYTES = 128 * 1024 * 1024
@@ -213,6 +236,23 @@ def _int(value, name_error: str) -> int | None:
     return number
 
 
+def normalize_tags(lyrics: str) -> str:
+    """Abschnittsmarken einheitlich wie in der Modellkarte (``[Verse]``, ``[Chorus]`` …), je auf
+    eigener Zeile; Nummern („[Strophe 2]“) fallen weg. Unbekannte Marken bleiben unverändert."""
+    import re
+
+    lines = []
+    for line in str(lyrics or "").replace("\r\n", "\n").split("\n"):
+        stripped = line.strip()
+        match = re.fullmatch(r"\[\s*([A-Za-zÄÖÜäöü -]+?)\s*\d*\s*\]", stripped)
+        if match:
+            name = SECTION_TAGS.get(match.group(1).strip().lower())
+            if name:
+                stripped = f"[{name}]"
+        lines.append(stripped if match else line.rstrip())
+    return "\n".join(lines).strip()
+
+
 def clean_request(
     user, description, lyrics=None, instrumental=False, duration=None, seed=None
 ) -> dict:
@@ -225,7 +265,7 @@ def clean_request(
         raise MusicError(MSG_DESCRIPTION_TOO_LONG)
     if not isinstance(instrumental, bool):
         raise MusicError("Ungültige Angabe für „Instrumental“.")
-    text = str(lyrics or "").replace("\r\n", "\n").strip()
+    text = normalize_tags(lyrics)
     if len(text) > MAX_LYRICS:
         raise MusicError(MSG_LYRICS_TOO_LONG)
     if instrumental and not text:
@@ -400,7 +440,7 @@ def latest_song(reply: Message) -> Generation | None:
 
 
 def new_version(
-    user, reply: Message, *, variant: bool, content: str | None = None
+    user, reply: Message, *, variant: bool, content: str | None = None, seed: int | None = None
 ) -> tuple[Message, Generation]:
     """Neue Version einer Antwort im Modus „Musik“ – wie bei Bildern ein neuer Zweig im Baum
     (Versionen ‹ 1/2 ›), mit den Werten des letzten Songs (``resolved``).
@@ -408,6 +448,7 @@ def new_version(
     - ``variant``: nächster Seed (anderer Song); sonst derselbe Seed (gleicher Song).
     - ``content``: Frage bearbeitet – neue Frage-Version mit dieser Beschreibung, Liedtext,
       Länge und Seed bleiben.
+    - ``seed``: ausdrücklich gewählter Seed (Feld an der Karte), sonst wie oben.
     """
     from . import services  # spät: services bindet music beim Laden ein
 
@@ -421,7 +462,12 @@ def new_version(
     resolved["duration_sec"] = min(int(resolved.get("duration_sec") or 0), max_seconds(user))
     if resolved["duration_sec"] < MIN_SECONDS:
         raise MusicError(MSG_BAD_DURATION)
-    if variant:
+    resolved["lyrics"] = normalize_tags(resolved.get("lyrics", ""))
+    if seed is not None:
+        if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= SEED_MAX:
+            raise MusicError(MSG_BAD_SEED)
+        resolved["seed"] = seed
+    elif variant:
         resolved["seed"] = (int(resolved.get("seed") or 0) + 1) % (SEED_MAX + 1)
     if content is not None:
         description = " ".join(content.split())
@@ -434,7 +480,12 @@ def new_version(
     question = conversation.messages.filter(pk=reply.parent_id, role=Message.Role.USER).first()
     if question is None:
         raise MusicError("Zu dieser Antwort gibt es keine Frage.", 409)
-    requested = {"again_of": previous.pk, "variant": variant, "edited": content is not None}
+    requested = {
+        "again_of": previous.pk,
+        "variant": variant,
+        "edited": content is not None,
+        "seed": seed,
+    }
     with transaction.atomic():
         type(conversation).objects.select_for_update().filter(pk=conversation.pk).first()
         services.close_pending(conversation)
@@ -463,12 +514,12 @@ def new_version(
     return assistant, generation
 
 
-def again(user, generation: Generation, *, variant: bool) -> Generation:
-    """Knöpfe an der Karte: „Wiederholen“ (gleicher Seed) bzw. „Weitere Variante“ (Seed + 1),
-    jeweils als neue Version der Antwort."""
+def again(user, generation: Generation, *, variant: bool, seed: int | None = None) -> Generation:
+    """Knöpfe an der Karte: „Wiederholen“ (gleicher Seed), „Weitere Variante“ (Seed + 1) bzw.
+    „Mit diesem Seed“, jeweils als neue Version der Antwort."""
     if generation.kind != Generation.Kind.MUSIC:
         raise MusicError("Nur Songs lassen sich hier neu erzeugen.")
-    _, new = new_version(user, generation.message, variant=variant)
+    _, new = new_version(user, generation.message, variant=variant, seed=seed)
     return new
 
 
@@ -685,7 +736,7 @@ def _book(attachment, user, ai_model, seconds: float) -> None:
 LYRICS_SYSTEM = (
     "Du schreibst Liedtexte für ein Musikmodell. Schreibe einen neuen, eigenen Liedtext – nie "
     "einen bestehenden geschützten Text. Gliedere ihn mit Abschnittsmarken, jede auf einer "
-    "eigenen Zeile: [verse], [chorus], [bridge], am Anfang optional [intro], am Ende [outro]. "
+    "eigenen Zeile: [Verse], [Chorus], [Bridge], am Anfang optional [Intro], am Ende [Outro]. "
     "Kurze, singbare Zeilen mit Reim. Gib nur den Liedtext mit den Marken aus, ohne Titel, "
     "ohne Erklärung, ohne Anführungszeichen."
 )
@@ -763,7 +814,7 @@ def clean_lyrics(text: str) -> str:
             name = {"strophe": "verse", "refrain": "chorus", "intro": "intro"}.get(name, name)
             stripped = f"[{name}]"
         lines.append(stripped)
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+    return normalize_tags(re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip())
 
 
 # --- Werkzeug für Chatmodelle -------------------------------------------------------
@@ -771,7 +822,7 @@ def clean_lyrics(text: str) -> str:
 HINT = (
     "Mit dem Werkzeug generate_music erzeugst du Songs; der Song entsteht im Hintergrund und "
     "erscheint nach einigen Minuten als Audio an deiner Antwort. Schreibe den Liedtext selbst "
-    "(neu, nie einen geschützten Text Dritter) mit Abschnittsmarken [verse], [chorus] usw.; "
+    "(neu, nie einen geschützten Text Dritter) mit Abschnittsmarken [Verse], [Chorus] usw.; "
     "gemeinfreie Lieder (z. B. alte Volks- und Kirchenlieder) dürfen wörtlich übernommen werden."
 )
 
@@ -833,8 +884,8 @@ TOOL_SPEC = ToolSpec(
             },
             "lyrics": {
                 "type": "string",
-                "description": "Liedtext mit Abschnittsmarken je auf eigener Zeile ([intro], "
-                "[verse], [chorus], [bridge], [outro]). Bei instrumental leer lassen.",
+                "description": "Liedtext mit Abschnittsmarken je auf eigener Zeile ([Intro], "
+                "[Verse], [Chorus], [Bridge], [Outro]). Bei instrumental leer lassen.",
             },
             "instrumental": {"type": "boolean", "description": "Ohne Gesang."},
             "duration_sec": {

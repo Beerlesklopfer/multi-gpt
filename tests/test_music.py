@@ -36,7 +36,7 @@ from tests.billing_helpers import set_price
 
 PASSWORD = "Geheim-Test-1234"
 ELIEZER = "http://192.0.2.7:1234"
-LYRICS = "[verse]\nMacht hoch die Tür\n[chorus]\nGelobet sei mein Gott"
+LYRICS = "[Verse]\nMacht hoch die Tür\n[Chorus]\nGelobet sei mein Gott"
 needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg fehlt")
 
 
@@ -406,8 +406,8 @@ def test_invent_lyrics_uses_the_chat_model_and_cleans_the_text(
     )
     assert response.status_code == 200, response.content
     text = response.json()["lyrics"]
-    assert text.startswith("[verse]") and "<think>" not in text and "```" not in text
-    assert "[chorus]" in text
+    assert text.startswith("[Verse]") and "<think>" not in text and "```" not in text
+    assert "[Chorus]" in text
     assert calls[0][0] == "chat" and "Advent, Kerzen" in calls[0][2]
     assert calls[0][4] == {"temperature": 0.8}
 
@@ -538,3 +538,40 @@ def test_refusal_of_a_text_model_is_recognised():
 def test_patterns_reach_the_page(client, adult, conversation, music_model):
     page = client.get(reverse("chat:conversation", args=[conversation.pk])).content.decode()
     assert 'id="music-request-patterns"' in page and "refusalMusic" in page
+
+
+def test_section_tags_are_written_like_the_model_card():
+    raw = (
+        "[verse]\nZeile eins\n[Strophe 2]\nZeile zwei\n[refrain]\nRef\n[pre chorus]\nX\n[unbekannt]"
+    )
+    assert music.normalize_tags(raw) == (
+        "[Verse]\nZeile eins\n[Verse]\nZeile zwei\n[Chorus]\nRef\n[Pre-Chorus]\nX\n[unbekannt]"
+    )
+
+
+@pytest.mark.django_db
+def test_lowercase_tags_from_the_field_are_sent_capitalised(
+    client, adult, conversation, music_model, fake
+):
+    calls = fake()
+    send(
+        client, conversation, lyrics="[verse]\nMacht hoch die Tür\n[chorus]\nGelobet sei mein Gott"
+    )
+    run_all_jobs()
+    assert [c[2] for c in calls if c[0] == "music"] == [LYRICS]
+
+
+@pytest.mark.django_db
+def test_card_can_set_an_explicit_seed(client, adult, conversation, music_model, fake):
+    calls = fake()
+    send(client, conversation, seed=1)
+    first = Generation.objects.get()
+    url = reverse("chat:api_music_again", args=[first.pk])
+    response = client.post(url, json.dumps({"seed": 1623}), content_type="application/json")
+    assert response.status_code == 201 and response.json()["seed"] == 1623
+    bad = client.post(url, json.dumps({"seed": -5}), content_type="application/json")
+    assert bad.status_code == 400 and "Seed" in bad.json()["error"]
+    run_all_jobs()
+    assert [c[5] for c in calls if c[0] == "music"] == [1, 1623]
+    page = client.get(reverse("chat:conversation", args=[conversation.pk])).content.decode()
+    assert "Mit diesem Seed" in page and 'value="1623"' in page
