@@ -430,6 +430,26 @@ def cancel(generation: Generation) -> bool:
     return True
 
 
+def previous_song(conversation, leaf_id: int | None) -> Generation | None:
+    """Der letzte Song im angezeigten Zweig bis ``leaf_id`` (neuer Prompt im Modus „Musik“ ohne
+    Liedtext: Liedtext und Seed werden übernommen, wie Weiterarbeiten am letzten Bild)."""
+    if leaf_id is None:
+        return None
+    rows = {
+        row["id"]: row
+        for row in conversation.messages.values("id", "parent_id", "role", "tool_state")
+    }
+    current = rows.get(leaf_id)
+    while current is not None:
+        state = current["tool_state"] if isinstance(current["tool_state"], dict) else {}
+        if current["role"] == Message.Role.ASSISTANT and isinstance(state.get("music"), dict):
+            song = latest_song(Message(pk=current["id"]))
+            if song is not None:
+                return song
+        current = rows.get(current["parent_id"])
+    return None
+
+
 def latest_song(reply: Message) -> Generation | None:
     """Der jüngste Song einer Antwort (Werte für eine neue Version)."""
     return (
@@ -541,14 +561,18 @@ def answer_text(generation: Generation) -> str:
     resolved = generation.resolved or {}
     name = generation.ai_model.display_name if generation.ai_model else "Musikmodell"
     kind = "Instrumentalstück" if resolved.get("instrumental") else "Song"
+    note = ""
+    if (generation.requested or {}).get("lyrics_from"):
+        note = " Liedtext und Seed vom letzten Song übernommen."
     if generation.status == Generation.Status.DONE:
         length = clock(resolved.get("seconds_delivered") or 0)
-        return f"{kind} erzeugt mit {name} ({length} min, Seed {resolved.get('seed')})."
+        return f"{kind} erzeugt mit {name} ({length} min, Seed {resolved.get('seed')}).{note}"
     if generation.status == Generation.Status.FAILED:
         return f"{kind} mit {name} fehlgeschlagen: {generation.error or MSG_FAILED}"
     if generation.status == Generation.Status.CANCELLED:
         return f"{kind} mit {name} abgebrochen."
-    return f"{kind} wird mit {name} erzeugt (bis {clock(resolved.get('duration_sec') or 0)} min)."
+    limit = clock(resolved.get("duration_sec") or 0)
+    return f"{kind} wird mit {name} erzeugt (bis {limit} min).{note}"
 
 
 def _update_answer(generation: Generation) -> None:

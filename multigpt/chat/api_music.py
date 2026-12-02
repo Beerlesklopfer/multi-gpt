@@ -125,6 +125,19 @@ def stream(request, conversation: Conversation, data: dict, *, error, event_stre
     lyrics = options.get("lyrics")
     if lyrics is not None and not isinstance(lyrics, str):
         return error(MSG_INVALID, 400)
+    seed = options.get("seed")
+    reused = None
+    if not (lyrics or "").strip() and options.get("instrumental") is not True:
+        # Neuer Prompt ohne Liedtext: Liedtext und Seed des letzten Songs im Zweig übernehmen
+        # (anderer Stil, gleicher Text – wie Weiterarbeiten am letzten Bild).
+        leaf = expected_leaf
+        if leaf is None:
+            leaf = services._current_leaf_id(conversation, services.Tree(conversation))
+        reused = music.previous_song(conversation, leaf)
+        if reused is not None:
+            lyrics = (reused.resolved or {}).get("lyrics", "")
+            if seed is None:
+                seed = (reused.resolved or {}).get("seed")
     try:
         resolved = music.clean_request(
             user,
@@ -132,7 +145,7 @@ def stream(request, conversation: Conversation, data: dict, *, error, event_stre
             lyrics,
             options.get("instrumental", False),
             options.get("duration_sec"),
-            options.get("seed"),
+            seed,
         )
     except music.MusicError as exc:
         return error(exc.message, exc.status)
@@ -141,14 +154,14 @@ def stream(request, conversation: Conversation, data: dict, *, error, event_stre
         return error(reason, music.reason_status(reason))
     try:
         assistant, generation = _prepare(
-            user, conversation, ai_model, content, resolved, options, expected_leaf
+            user, conversation, ai_model, content, resolved, options, expected_leaf, reused
         )
     except services.TurnError as exc:
         return error(exc.message, exc.status)
     return event_stream(_events(assistant, generation))
 
 
-def _prepare(user, conversation, ai_model, content, resolved, options, expected_leaf):
+def _prepare(user, conversation, ai_model, content, resolved, options, expected_leaf, reused=None):
     with transaction.atomic():
         Conversation.objects.select_for_update().filter(pk=conversation.pk).first()
         tree = services.Tree(conversation)
@@ -181,6 +194,8 @@ def _prepare(user, conversation, ai_model, content, resolved, options, expected_
             "seed": options.get("seed"),
             "model": options.get("model"),
         }
+        if reused is not None:
+            requested["lyrics_from"] = reused.pk
         generation = music.enqueue(user, assistant, ai_model, resolved, requested)
         Message.objects.filter(pk=assistant.pk).update(content=music.answer_text(generation))
         if not conversation.title:

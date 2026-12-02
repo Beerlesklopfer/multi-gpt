@@ -646,3 +646,35 @@ def test_pinned_models_wait_while_a_song_is_open(adult, conversation, music_mode
     assert model_manager.exclusive_work(music_model.provider) is True
     music.cancel(generation)
     assert model_manager.exclusive_work(music_model.provider) is False
+
+
+@pytest.mark.django_db
+def test_new_prompt_without_lyrics_reuses_lyrics_and_seed_of_the_last_song(
+    client, adult, conversation, music_model, fake
+):
+    calls = fake()
+    send(client, conversation, seed=1623)
+    url = reverse("chat:api_messages", args=[conversation.pk])
+    body = {"content": "bluegrass, female vocal, 120 BPM", "music": {"duration_sec": 60}}
+    response = client.post(url, json.dumps(body), content_type="application/json")
+    assert response.status_code == 200
+    second = Generation.objects.order_by("-pk").first()
+    assert second.resolved["lyrics"] == LYRICS and second.resolved["seed"] == 1623
+    assert second.resolved["description"] == "bluegrass, female vocal, 120 BPM"
+    assert second.requested["lyrics_from"] == Generation.objects.order_by("pk").first().pk
+    assert "Liedtext und Seed vom letzten Song übernommen" in second.message.content
+    # Eigener Seed gilt, der Text wird trotzdem übernommen.
+    body["music"]["seed"] = 7
+    client.post(url, json.dumps(body), content_type="application/json")
+    third = Generation.objects.order_by("-pk").first()
+    assert third.resolved["seed"] == 7 and third.resolved["lyrics"] == LYRICS
+    run_all_jobs()
+    assert [c[5] for c in calls if c[0] == "music"] == [1623, 1623, 7]
+
+
+@pytest.mark.django_db
+def test_without_an_earlier_song_lyrics_stay_required(client, adult, conversation, music_model):
+    url = reverse("chat:api_messages", args=[conversation.pk])
+    body = {"content": "bluegrass", "music": {"duration_sec": 60}}
+    response = client.post(url, json.dumps(body), content_type="application/json")
+    assert response.status_code == 400 and "Liedtext" in response.json()["error"]

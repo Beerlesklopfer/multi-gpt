@@ -321,7 +321,9 @@
           say("Im Modus „Musik“ lassen sich keine Dateien anhängen.", true);
           return false;
         }
-        if (!instrumental.checked && !lyrics.value.trim()) {
+        // Leerer Liedtext: der Server übernimmt Text und Seed des letzten Songs im Chat.
+        const hasSong = Boolean(document.querySelector("#chat-log .music-card"));
+        if (!instrumental.checked && !lyrics.value.trim() && !hasSong) {
           say("Bitte einen Liedtext eintragen, „Liedtext erfinden“ wählen oder „Instrumental“ ankreuzen.", true);
           lyrics.focus();
           return false;
