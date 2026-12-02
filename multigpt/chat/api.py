@@ -471,8 +471,12 @@ def _stream(request, conversation: Conversation):
         )
     from . import api_music  # Modus „Musik“ (M11), späte Einbindung gegen Importzyklen
 
-    if api_music.rerun_blocked(conversation, data):
-        return _error(api_music.MSG_USE_CARD, 409)
+    music_rerun = api_music.rerun_target(conversation, data)
+    if music_rerun is not None:
+        # Neu erzeugen bzw. Bearbeiten einer Song-Antwort: wieder über das Musikmodell.
+        return api_music.rerun(
+            request, conversation, data, music_rerun, error=_error, event_stream=_event_stream
+        )
     if data.get("music") is not None:
         # Modus „Musik“ (M11): Song im Worker, ohne Chatmodell.
         return api_music.stream(

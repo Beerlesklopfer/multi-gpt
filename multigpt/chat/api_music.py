@@ -34,22 +34,52 @@ MSG_INVALID = "Ungültige Angaben für den Modus „Musik“."
 MSG_NOT_FOUND = "Song nicht gefunden."
 
 
-MSG_USE_CARD = "Songs lassen sich über „Neu erzeugen“ bzw. „Weitere Variante“ am Song wiederholen."
-
-
-def rerun_blocked(conversation: Conversation, data: dict) -> bool:
-    """Neu erzeugen bzw. Bearbeiten einer Antwort im Modus „Musik“ über den Chat? (Das ginge an
-    ein Chatmodell; Songs wiederholt man an der Karte.)"""
+def rerun_target(conversation: Conversation, data: dict):
+    """``("regenerate", Antwort)`` bzw. ``("edit", Antwort der Frage)``, wenn „Neu erzeugen“ oder
+    „Bearbeiten“ eine Antwort im Modus „Musik“ betrifft – dann wieder über das Musikmodell, als
+    neue Version wie bei Bildern. Sonst ``None``."""
     if data.get("music") is not None:
-        return False
+        return None
     pk = data.get("message_id") if data.get("regenerate") is True else data.get("edit_of")
     if isinstance(pk, bool) or not isinstance(pk, int):
-        return False
+        return None
     if data.get("regenerate") is True:
-        replies = conversation.messages.filter(pk=pk, role=Message.Role.ASSISTANT)
-    else:
-        replies = conversation.messages.filter(parent_id=pk, role=Message.Role.ASSISTANT)
-    return any("music" in (r.tool_state or {}) for r in replies.only("tool_state"))
+        reply = conversation.messages.filter(pk=pk, role=Message.Role.ASSISTANT).first()
+        return ("regenerate", reply) if reply is not None and _is_song(reply) else None
+    replies = conversation.messages.filter(parent_id=pk, role=Message.Role.ASSISTANT)
+    for reply in replies.order_by("-id"):
+        if _is_song(reply):
+            return "edit", reply
+    return None
+
+
+def _is_song(message: Message) -> bool:
+    return isinstance((message.tool_state or {}).get("music"), dict)
+
+
+def rerun(request, conversation: Conversation, data: dict, target, *, error, event_stream):
+    """Neue Version: „Neu erzeugen“ gibt einen anderen Song (nächster Seed), „Bearbeiten“ der
+    Frage nimmt die neue Beschreibung mit Liedtext, Länge und Seed des alten Songs."""
+    user = request.user
+    kind, old = target
+    if kind == "edit" and not can(user, Action.UPDATE, conversation):
+        return error("Du darfst in diesem Chat keine Nachrichten bearbeiten.", 403)
+    content = None
+    if kind == "edit":
+        content = data.get("content")
+        if not isinstance(content, str) or not content.strip():
+            return error(music.MSG_NO_DESCRIPTION, 400)
+        if data.get("attachments"):
+            return error(MSG_NO_ATTACHMENTS, 400)
+    try:
+        assistant, generation = music.new_version(
+            user, old, variant=kind == "regenerate", content=content
+        )
+    except music.MusicError as exc:
+        return error(exc.message, exc.status)
+    except services.TurnError as exc:
+        return error(exc.message, exc.status)
+    return event_stream(_events(assistant, generation))
 
 
 def serialize(generation: Generation) -> dict:

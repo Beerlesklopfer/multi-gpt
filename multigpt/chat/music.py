@@ -389,25 +389,87 @@ def cancel(generation: Generation) -> bool:
     return True
 
 
-def again(user, generation: Generation, *, variant: bool) -> Generation:
-    """„Neu erzeugen“ (gleiche Werte) oder „weitere Variante“ (Seed + 1) aus ``resolved``."""
-    if generation.kind != Generation.Kind.MUSIC:
-        raise MusicError("Nur Songs lassen sich hier neu erzeugen.")
-    preferred = generation.ai_model_id
-    ai_model, reason = pick_music_model(user, preferred)
+def latest_song(reply: Message) -> Generation | None:
+    """Der jüngste Song einer Antwort (Werte für eine neue Version)."""
+    return (
+        Generation.objects.filter(message=reply, kind=Generation.Kind.MUSIC)
+        .select_related("ai_model")
+        .order_by("-created", "-id")
+        .first()
+    )
+
+
+def new_version(
+    user, reply: Message, *, variant: bool, content: str | None = None
+) -> tuple[Message, Generation]:
+    """Neue Version einer Antwort im Modus „Musik“ – wie bei Bildern ein neuer Zweig im Baum
+    (Versionen ‹ 1/2 ›), mit den Werten des letzten Songs (``resolved``).
+
+    - ``variant``: nächster Seed (anderer Song); sonst derselbe Seed (gleicher Song).
+    - ``content``: Frage bearbeitet – neue Frage-Version mit dieser Beschreibung, Liedtext,
+      Länge und Seed bleiben.
+    """
+    from . import services  # spät: services bindet music beim Laden ein
+
+    previous = latest_song(reply)
+    if previous is None:
+        raise MusicError("Zu dieser Antwort gibt es keinen Song.", 409)
+    ai_model, reason = pick_music_model(user, previous.ai_model_id)
     if ai_model is None:
         raise MusicError(reason, reason_status(reason))
-    if open_count(generation.message) >= MAX_SONGS_PER_ANSWER:
-        raise MusicError(MSG_TOO_MANY, 409)
-    resolved = dict(generation.resolved)
-    resolved.pop("seconds_delivered", None)
+    resolved = {k: v for k, v in (previous.resolved or {}).items() if k != "seconds_delivered"}
     resolved["duration_sec"] = min(int(resolved.get("duration_sec") or 0), max_seconds(user))
     if resolved["duration_sec"] < MIN_SECONDS:
         raise MusicError(MSG_BAD_DURATION)
     if variant:
         resolved["seed"] = (int(resolved.get("seed") or 0) + 1) % (SEED_MAX + 1)
-    requested = {"again_of": generation.pk, "variant": variant}
-    return enqueue(user, generation.message, ai_model, resolved, requested, variant_of=generation)
+    if content is not None:
+        description = " ".join(content.split())
+        if not description:
+            raise MusicError(MSG_NO_DESCRIPTION)
+        if len(description) > MAX_DESCRIPTION:
+            raise MusicError(MSG_DESCRIPTION_TOO_LONG)
+        resolved["description"] = description
+    conversation = reply.conversation
+    question = conversation.messages.filter(pk=reply.parent_id, role=Message.Role.USER).first()
+    if question is None:
+        raise MusicError("Zu dieser Antwort gibt es keine Frage.", 409)
+    requested = {"again_of": previous.pk, "variant": variant, "edited": content is not None}
+    with transaction.atomic():
+        type(conversation).objects.select_for_update().filter(pk=conversation.pk).first()
+        services.close_pending(conversation)
+        parent = question.pk
+        if content is not None:
+            parent = services.append_message(
+                conversation,
+                parent=question.parent_id,
+                role=Message.Role.USER,
+                content=resolved["description"],
+                author=user,
+            ).pk
+        assistant = services.append_message(
+            conversation,
+            parent=parent,
+            role=Message.Role.ASSISTANT,
+            model=ai_model,
+            author=user,
+            status=Message.Status.COMPLETE,
+            content="",
+            tool_state={"music": {"lyrics": resolved.get("lyrics", "")}},
+        )
+        generation = enqueue(user, assistant, ai_model, resolved, requested, variant_of=previous)
+        Message.objects.filter(pk=assistant.pk).update(content=answer_text(generation))
+        type(conversation).objects.filter(pk=conversation.pk).update(updated=timezone.now())
+    return assistant, generation
+
+
+def again(user, generation: Generation, *, variant: bool) -> Generation:
+    """Knöpfe an der Karte: „Wiederholen“ (gleicher Seed) bzw. „Weitere Variante“ (Seed + 1),
+    jeweils als neue Version der Antwort."""
+    if generation.kind != Generation.Kind.MUSIC:
+        raise MusicError("Nur Songs lassen sich hier neu erzeugen.")
+    _, new = new_version(user, generation.message, variant=variant)
+    return new
 
 
 def open_count(message: Message) -> int:

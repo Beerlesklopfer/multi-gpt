@@ -3,8 +3,9 @@
 Planungsstand: 2026-11-28 (umgestellt vom Entwurf vom 2026-11-27, der acestep.cpp neu in Eliezer
 einbauen wollte). **Umgesetzt 2026-12-01** (Beschreibung in [Implementierung.md](../Implementierung.md),
 M11). Abweichungen vom Plan: alle Songs laufen im Worker (auch kurze, kein Stream mit Lebenszeichen);
-„Neu erzeugen“ und „weitere Variante“ sind weitere Songs an derselben Antwort statt Versionen über
-`Message.parent`; lange Songs brauchten kein neues M17, der vorhandene Job-Worker reicht.
+lange Songs brauchten kein neues M17, der vorhandene Job-Worker reicht. Neue Songs entstehen seit
+2026-12-02 wie geplant und wie bei Bildern als Versionen der Antwort (`Message.parent`), auch über
+„Neu erzeugen“ und „Bearbeiten“ (anfangs waren es weitere Songs an derselben Antwort).
 
 ## Anlass und Umfang
 

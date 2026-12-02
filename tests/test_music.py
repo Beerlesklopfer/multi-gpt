@@ -294,9 +294,7 @@ def test_cancel_a_waiting_song(client, adult, conversation, music_model, fake):
 
 @needs_ffmpeg
 @pytest.mark.django_db
-def test_again_and_variant_reuse_the_resolved_values(
-    client, adult, conversation, music_model, fake
-):
+def test_card_buttons_create_new_answer_versions(client, adult, conversation, music_model, fake):
     calls = fake()
     send(client, conversation, seed=41)
     run_all_jobs()
@@ -307,11 +305,57 @@ def test_again_and_variant_reuse_the_resolved_values(
     same = client.post(url, json.dumps({"variant": False}), content_type="application/json")
     assert same.json()["seed"] == 41
     run_all_jobs()
-    seeds = [c[5] for c in calls if c[0] == "music"]
-    assert seeds == [41, 42, 41]
+    assert [c[5] for c in calls if c[0] == "music"] == [41, 42, 41]
     second = Generation.objects.get(pk=variant.json()["id"])
+    # Wie bei Bildern: neue Version der Antwort (Geschwister unter derselben Frage).
+    assert second.message != first.message
+    assert second.message.parent_id == first.message.parent_id
     assert second.variant_of == first and second.variant_index == 1
     assert Generation.objects.get(pk=same.json()["id"]).variant_index == 2
+    assert Message.objects.filter(parent_id=first.message.parent_id).count() == 3
+
+
+@pytest.mark.django_db
+def test_chat_regenerate_of_a_song_answer_makes_a_new_version(
+    client, adult, conversation, music_model, fake
+):
+    calls = fake()
+    send(client, conversation, seed=7)
+    first = Generation.objects.get()
+    url = reverse("chat:api_messages", args=[conversation.pk])
+    body = {
+        "regenerate": True,
+        "message_id": first.message_id,
+        "model": conversation.default_model_id,
+    }
+    response = client.post(url, json.dumps(body), content_type="application/json")
+    assert response.status_code == 200
+    assert "event: music" in b"".join(response.streaming_content).decode()
+    second = Generation.objects.exclude(pk=first.pk).get()
+    assert second.resolved["seed"] == 8 and second.resolved["lyrics"] == LYRICS
+    assert second.message.parent_id == first.message.parent_id
+    assert second.message.model == music_model and "music" in second.message.tool_state
+    assert not [c for c in calls if c[0] == "chat"]  # kein Chatmodell
+
+
+@pytest.mark.django_db
+def test_editing_the_question_of_a_song_keeps_lyrics_and_seed(
+    client, adult, conversation, music_model, fake
+):
+    fake()
+    send(client, conversation, seed=7)
+    first = Generation.objects.get()
+    question = first.message.parent
+    url = reverse("chat:api_messages", args=[conversation.pk])
+    body = {"edit_of": question.pk, "content": "bluegrass, female vocal, 120 BPM"}
+    response = client.post(url, json.dumps(body), content_type="application/json")
+    assert response.status_code == 200
+    second = Generation.objects.exclude(pk=first.pk).get()
+    assert second.resolved["description"] == "bluegrass, female vocal, 120 BPM"
+    assert second.resolved["seed"] == 7 and second.resolved["lyrics"] == LYRICS
+    new_question = second.message.parent
+    assert new_question.pk != question.pk and new_question.parent_id == question.parent_id
+    assert new_question.content == "bluegrass, female vocal, 120 BPM"
 
 
 @pytest.mark.django_db
@@ -345,19 +389,6 @@ def test_music_mode_is_offered_with_right_and_model(client, adult, conversation,
     page = client.get(reverse("chat:conversation", args=[conversation.pk])).content.decode()
     assert 'id="music-mode"' in page and "music_mode.js" in page
     assert 'value="300"' in page and 'value="600"' not in page  # Eliezer-Grenze
-
-
-@pytest.mark.django_db
-def test_chat_regenerate_of_a_song_answer_is_refused(
-    client, adult, conversation, music_model, fake
-):
-    fake()
-    send(client, conversation)
-    answer = Generation.objects.get().message
-    url = reverse("chat:api_messages", args=[conversation.pk])
-    body = {"regenerate": True, "message_id": answer.pk, "model": conversation.default_model_id}
-    response = client.post(url, json.dumps(body), content_type="application/json")
-    assert response.status_code == 409 and "am Song" in response.json()["error"]
 
 
 # --- Liedtext, Werkzeug, MCP ---------------------------------------------------------

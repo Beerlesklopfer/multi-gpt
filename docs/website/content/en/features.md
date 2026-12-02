@@ -410,8 +410,9 @@ background on your own model server Eliezer (MiniMax Music 3) and shows up after
 MP3 with a player on the answer, even if the page was closed meanwhile. A chat model can also order a
 song through a tool.
 
-Every song stores its values including the **seed**: "Regenerate" gives the same song, "Another
-variant" the next one. When converting to MP3, MultiGPT lifts the muffled treble (adjustable in the
+Every song stores its values including the **seed**: "Repeat" gives the same song, "Another
+variant" and "Regenerate" the next one; like images, as versions of the answer, and an edited
+description keeps lyrics and seed. When converting to MP3, MultiGPT lifts the muffled treble (adjustable in the
 admin) and bills per second. The right to do so and the maximum length are part of the role.
 
 Limits: at most 5 minutes per song (Eliezer), a song takes about four to five times its length,

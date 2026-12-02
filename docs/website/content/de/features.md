@@ -410,8 +410,9 @@ entsteht im Hintergrund auf dem eigenen Modellserver Eliezer (MiniMax Music 3) u
 einigen Minuten als MP3 mit Player an der Antwort, auch wenn die Seite zwischendurch zu war. Ein
 Chatmodell kann über ein Werkzeug ebenfalls einen Song bestellen.
 
-Jeder Song speichert seine Werte samt **Seed**: „Neu erzeugen“ ergibt denselben Song, „Weitere
-Variante“ den nächsten. MultiGPT hebt beim Umwandeln nach MP3 die gedämpften Höhen an (im Admin
+Jeder Song speichert seine Werte samt **Seed**: „Wiederholen“ ergibt denselben Song, „Weitere
+Variante“ und „Neu erzeugen“ den nächsten; wie bei Bildern als Versionen der Antwort, und eine
+bearbeitete Beschreibung behält Liedtext und Seed. MultiGPT hebt beim Umwandeln nach MP3 die gedämpften Höhen an (im Admin
 einstellbar) und rechnet nach Sekunden ab. Das Recht dazu und die Höchstlänge stehen in der Rolle.
 
 Grenzen: höchstens 5 Minuten je Song (Eliezer), ein Song braucht etwa das Vier- bis Fünffache seiner
