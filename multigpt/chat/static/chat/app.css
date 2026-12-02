@@ -4742,14 +4742,19 @@ span.message-source-link {
   border-color: var(--accent);
 }
 
+/* Player: feste Breite statt Prozent – der Listeneintrag richtet sich nach dem Inhalt, eine
+   Prozentbreite fiele dann auf das Minimum zusammen (Chrome zeigte nur Balken und Menü, kein
+   Abspielknopf). Der Eintrag mit Player nimmt die ganze Zeile. */
 .attachment-audio {
   display: block;
-  width: min(22rem, 100%);
+  width: 22rem;
   max-width: 100%;
+  min-width: 0;
 }
 
 .message-attachment-file:has(> .attachment-audio) {
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
@@ -5100,7 +5105,7 @@ span.message-source-link {
 }
 
 .attachment-song {
-  width: min(100%, 28rem);
+  width: 32rem;
 }
 
 .music-card-seed {
