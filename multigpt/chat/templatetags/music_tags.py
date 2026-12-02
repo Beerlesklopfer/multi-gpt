@@ -33,6 +33,12 @@ def music_mode_config(context) -> dict:
         "default_seconds": default,
         "max_seconds": limit,
         "languages": list(music.LYRICS_LANGUAGES.items()),
+        "patterns": {
+            "request": music.REQUEST_PATTERNS,
+            "refusal": music.REFUSAL_PATTERN,
+            "refusalMusic": music.REFUSAL_MUSIC_WORD,
+            "refusalHead": music.REFUSAL_HEAD,
+        },
     }
 
 

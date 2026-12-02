@@ -464,3 +464,46 @@ def test_generated_images_get_a_generation_record(adult, conversation, provider,
     assert record.resolved["prompt"] == "Ein Leuchtturm" and record.reproducible is False
     assert "Seed" in record.reproducible_reason
     assert isinstance(attachment, Attachment)
+
+
+# --- Hinweis bei Songwünschen und Knopf unter Ablehnungen ---------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "song"),
+    [
+        ('Schreib mir den Choral "Macht hoch die Tü in country-folk"', True),  # Prod-Chat 69
+        ("Sing mir ein Weihnachtslied", True),
+        ("Mach mir ein Musikstück für den Advent", True),
+        ("Vertone dieses Gedicht", True),
+        ("compose a country song about candles", True),
+        ("Schreib mir einen Liedtext über Kerzen", False),  # nur Text
+        ("Was ist ein Choral?", False),
+        ("Erkläre mir Musik", False),
+        ("Schreib mir ein Gedicht", False),
+    ],
+)
+def test_song_request_patterns(text, song):
+    import re
+
+    assert any(re.search(p, text, re.I) for p in music.REQUEST_PATTERNS) is song
+
+
+def test_refusal_of_a_text_model_is_recognised():
+    import re
+
+    gemma = (
+        "Da ich ein Textmodell bin, kann ich dir keine Audiodatei vorspielen, aber ich kann dir "
+        "ein **musikalisches Arrangement** erstellen."
+    )  # Prod-Chat 69
+    head = gemma[: music.REFUSAL_HEAD]
+    assert re.search(music.REFUSAL_PATTERN, head, re.I)
+    assert re.search(music.REFUSAL_MUSIC_WORD, head, re.I)
+    normal = "Hier ist ein Gedicht über Kerzen: Licht in dunkler Zeit."
+    assert not re.search(music.REFUSAL_PATTERN, normal, re.I)
+
+
+@pytest.mark.django_db
+def test_patterns_reach_the_page(client, adult, conversation, music_model):
+    page = client.get(reverse("chat:conversation", args=[conversation.pk])).content.decode()
+    assert 'id="music-request-patterns"' in page and "refusalMusic" in page

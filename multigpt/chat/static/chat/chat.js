@@ -1711,8 +1711,10 @@
       // Modus „Bild“ bzw. Hinweis bei Bildwunsch ohne Werkzeuge (image_mode.js, M9-01).
       const imageMode = window.MultiGPT.imageMode;
       // Modus „Musik“ (music_mode.js, M11) schließt „Bild“ aus.
-      const musicMode = window.MultiGPT.musicMode?.isActive?.() ? window.MultiGPT.musicMode : null;
-      if (musicMode && !musicMode.beforeSend(text)) {
+      const musicApi = window.MultiGPT.musicMode;
+      const musicMode = musicApi?.isActive?.() ? musicApi : null;
+      // Auch ohne Modus: Hinweis bei Songwünschen an ein Chatmodell.
+      if (musicApi && !musicApi.beforeSend(text)) {
         return;
       }
       if (!musicMode && imageMode && !imageMode.beforeSend(text)) {

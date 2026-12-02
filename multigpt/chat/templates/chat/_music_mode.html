@@ -19,7 +19,8 @@ Instrumente, Tempo), der Liedtext steht im eigenen Feld. Der Song entsteht im Hi
           </label>
         {% else %}
           <span class="image-mode-model">mit {{ music_mode.model_name }}</span>
-        {% endif %}
+          {{ music_mode.patterns|json_script:"music-request-patterns" }}
+{% endif %}
         <label class="image-mode-field"><span>Länge bis</span>
           <select id="music-mode-duration">
             {% for value, label in music_mode.durations %}<option value="{{ value }}"{% if value == music_mode.default_seconds %} selected{% endif %}>{{ label }} min</option>{% endfor %}
@@ -48,7 +49,8 @@ Instrumente, Tempo), der Liedtext steht im eigenen Feld. Der Song entsteht im Hi
                   title="Das gewählte Chatmodell schreibt einen Liedtext aus der Beschreibung im Eingabefeld (kostet wie eine Antwort).">Liedtext erfinden</button>
         </div>
       </div>
-      <p class="music-mode-note">Keine geschützten Texte Dritter, gemeinfreie Lieder gehen. Der Song erscheint nach einigen Minuten an der Antwort.</p>
+      <p class="music-mode-note" id="music-mode-note">Keine geschützten Texte Dritter, gemeinfreie Lieder gehen. Der Song erscheint nach einigen Minuten an der Antwort.</p>
     </div>
   </div>
+  {{ music_mode.patterns|json_script:"music-request-patterns" }}
 {% endif %}

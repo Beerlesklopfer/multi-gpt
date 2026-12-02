@@ -89,6 +89,29 @@ MSG_LYRICS_FAILED = "Der Liedtext konnte nicht erzeugt werden."
 MSG_NO_CHAT_MODEL = "Für den Liedtext ist kein Chatmodell nutzbar."
 
 
+# Songwunsch an ein Chatmodell (Hinweis „Mit Musikmodell erzeugen“ im Eingabefeld, music_mode.js);
+# gleiche Muster in Python (getestet) und JavaScript. „Liedtext“ allein löst nichts aus.
+REQUEST_PATTERNS = [
+    r"\b(schreib|mach|erzeug|erstell|generier|komponier|sing|spiel|vertone|produzier)\w*\s+"
+    r"(mir\s+|uns\s+)?(bitte\s+)?(ein|eine|einen|den|das|die|dieses|diesen)?\s*"
+    r"([\w„“\"'-]+\s+){0,3}(\w*(lied|song|choral|hymne|ballade|melodie|schlager)|musik\w*)\b",
+    r"\bvertone\w*\b",
+    r"\b(write|make|create|generate|compose|sing|produce)\s+(me\s+|us\s+)?(an?\s+|the\s+)?"
+    r"([\w'-]+\s+){0,3}(song|tune|track|ballad|anthem|hymn|music)\b",
+]
+# Ablehnung eines Chatmodells („kann dir keine Audiodatei vorspielen“): Ablehnung und ein Wort
+# aus der Musik in den ersten 400 Zeichen.
+REFUSAL_PATTERN = (
+    r"(can(?:no|['\u2019])t|cannot|unable to|not able to|don't have the ability|"
+    r"kann\b[^.]{0,30}\bkeine?\s|nicht in der lage|"
+    r"kann\b[^.]{0,40}\bnicht\s+(?:erzeugen|erstellen|generieren|singen|vorspielen|abspielen))"
+)
+REFUSAL_MUSIC_WORD = (
+    r"(audio|song|music|sound|lied|musik|audiodatei|tondatei|mp3|singen|vorspielen|vertonen)"
+)
+REFUSAL_HEAD = 400
+
+
 class MusicError(Exception):
     def __init__(self, message: str, status: int = 400):
         super().__init__(message)

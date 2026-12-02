@@ -80,6 +80,9 @@
         }
       }
       document.dispatchEvent(new CustomEvent("multigpt:music-mode"));
+      if (typeof updateHint === "function") {
+        updateHint();
+      }
     }
 
     toggle.addEventListener("change", () => setActive(toggle.checked));
@@ -133,12 +136,181 @@
       }
     });
 
+    // --- Hinweis bei Songwünschen an ein Chatmodell und Knopf unter Ablehnungen ---------------
+    // Muster vom Server (music.REQUEST_PATTERNS, REFUSAL_PATTERN; in Python getestet).
+    const patterns = (() => {
+      try {
+        const data = JSON.parse(document.getElementById("music-request-patterns")?.textContent || "{}");
+        const compile = (source) => {
+          try {
+            return new RegExp(source, "i");
+          } catch {
+            return null;
+          }
+        };
+        return {
+          request: (data.request || []).map(compile).filter(Boolean),
+          refusal: typeof data.refusal === "string" ? compile(data.refusal) : null,
+          refusalMusic: typeof data.refusalMusic === "string" ? compile(data.refusalMusic) : null,
+          refusalHead: Number.isInteger(data.refusalHead) ? data.refusalHead : 400,
+        };
+      } catch {
+        return { request: [], refusal: null, refusalMusic: null, refusalHead: 400 };
+      }
+    })();
+    const chatSelect = document.getElementById("model-select");
+    const field = document.querySelector("#chat-form .chat-input-field");
+    const musicName = () => {
+      if (modelSelect) {
+        return modelSelect.selectedOptions[0]?.textContent || "Musikmodell";
+      }
+      const fixed = box.querySelector(".image-mode-model")?.textContent || "";
+      return fixed.replace(/^mit\s+/, "") || "Musikmodell";
+    };
+    let dismissedFor = null;
+    const hint = document.createElement("div");
+    hint.className = "image-request-hint music-request-hint";
+    hint.setAttribute("role", "status");
+    hint.hidden = true;
+    const hintText = document.createElement("p");
+    const useButton = document.createElement("button");
+    useButton.type = "button";
+    useButton.className = "button button-small button-primary";
+    useButton.textContent = "Mit Musikmodell erzeugen";
+    const ignoreButton = document.createElement("button");
+    ignoreButton.type = "button";
+    ignoreButton.className = "button button-small";
+    ignoreButton.textContent = "Trotzdem an das Chatmodell";
+    const hintActions = document.createElement("div");
+    hintActions.className = "image-request-hint-actions";
+    hintActions.append(useButton, ignoreButton);
+    hint.append(hintText, hintActions);
+    field?.before(hint);
+
+    const looksLikeSong = (text) => patterns.request.some((re) => re.test(text));
+    const chatHasTools = () => chatSelect?.selectedOptions?.[0]?.dataset.tools === "true";
+
+    function updateHint() {
+      const text = textarea.value.trim();
+      hint.hidden = toggle.checked || !text || text === dismissedFor || !looksLikeSong(text);
+      if (!hint.hidden) {
+        hintText.textContent = chatHasTools()
+          ? `Das gewählte Modell bestellt Songs nur über ein Werkzeug und tut das nicht immer. Mit dem Musikmodell ${musicName()} entsteht sicher ein echter Song.`
+          : `Das gewählte Modell kann keine Musik machen und schreibt höchstens Text oder Akkorde. Mit dem Musikmodell ${musicName()} entsteht ein echter Song.`;
+      }
+    }
+
+    function startFromRequest(text) {
+      setActive(true);
+      if (text !== undefined) {
+        textarea.value = text;
+        textarea.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      hint.hidden = true;
+      if (!instrumental.checked && !lyrics.value.trim()) {
+        lyrics.focus({ preventScroll: true });
+      } else {
+        textarea.focus({ preventScroll: true });
+      }
+      say(
+        "Modus „Musik“ ist an. Im Eingabefeld Stil, Stimme und Instrumente beschreiben, den Liedtext " +
+          "eintragen oder „Liedtext erfinden“ wählen, dann senden.",
+      );
+    }
+
+    textarea.addEventListener("input", updateHint);
+    chatSelect?.addEventListener("change", updateHint);
+    useButton.addEventListener("click", () => startFromRequest());
+    ignoreButton.addEventListener("click", () => {
+      dismissedFor = textarea.value.trim();
+      hint.hidden = true;
+      textarea.focus();
+    });
+
+    function questionOf(article) {
+      for (let el = article.previousElementSibling; el; el = el.previousElementSibling) {
+        if (el.dataset?.role === "user") {
+          return el.querySelector(".chat-message-content")?.textContent?.trim() || "";
+        }
+      }
+      return "";
+    }
+
+    function refusedSong(text) {
+      if (!patterns.refusal || !patterns.refusalMusic) {
+        return false;
+      }
+      const head = String(text || "").slice(0, patterns.refusalHead);
+      return patterns.refusal.test(head) && patterns.refusalMusic.test(head);
+    }
+
+    // Knopf unter einer Antwort, die einen Songwunsch ablehnt (oder nur Akkorde liefert): belegt
+    // den Modus vor, die Frage kommt als Wert ins Eingabefeld; gesendet wird erst durch den Nutzer.
+    function addRefusalHint(article) {
+      if (article.dataset.musicRefusal || article.dataset.role !== "assistant") {
+        return;
+      }
+      if (article.dataset.status !== "complete" || article.querySelector(".music-list")) {
+        return;
+      }
+      const content = article.querySelector(".chat-message-content");
+      const question = questionOf(article);
+      if (!content || !question || question.length > 2000) {
+        return;
+      }
+      article.dataset.musicRefusal = "checked";
+      if (!refusedSong(content.textContent)) {
+        return;
+      }
+      const note = document.createElement("p");
+      note.className = "image-refusal-hint music-refusal-hint";
+      const label = document.createElement("span");
+      label.textContent = "Dieses Modell macht keine Musik.";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button button-small button-primary";
+      button.textContent = "Mit Musikmodell erzeugen";
+      button.addEventListener("click", () => {
+        if (textarea.value.trim() && textarea.value.trim() !== question) {
+          say("Im Eingabefeld steht schon Text. Bitte zuerst leeren, dann erneut klicken.", true);
+          return;
+        }
+        startFromRequest(question);
+      });
+      note.append(label, " ", button);
+      content.after(note);
+    }
+
+    const log = document.getElementById("chat-log");
+    if (log) {
+      let pending = 0;
+      const scan = () => {
+        pending = 0;
+        for (const article of log.querySelectorAll(".chat-message-assistant")) {
+          addRefusalHint(article);
+        }
+      };
+      scan();
+      new MutationObserver(() => {
+        if (!pending) {
+          pending = window.setTimeout(scan, 300);
+        }
+      }).observe(log, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-status"] });
+    }
+
     MultiGPT.musicMode = {
       isActive: () => toggle.checked,
       label: () => (modelSelect ? modelSelect.selectedOptions[0]?.textContent || "Musik" : "Musik"),
       // false = nicht senden (fehlender Liedtext usw.).
       beforeSend(text) {
         if (!toggle.checked) {
+          // Songwunsch an ein Chatmodell: erst den Hinweis zeigen (wie bei Bildern).
+          updateHint();
+          if (!hint.hidden) {
+            say("Songwunsch erkannt: Bitte wählen, ob das Musikmodell den Song erzeugen soll.");
+            useButton.focus();
+            return false;
+          }
           return true;
         }
         if (!text.trim()) {

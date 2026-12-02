@@ -10,6 +10,7 @@ Browser geschickt hat.
 Steuerung über die letzte Nutzernachricht:
 - enthält „FEHLER“ -> HTTP 500 mit Fehlertext (Fehlerdetails im Chat),
 - enthält „ABLEHNEN“ -> Antwort lehnt einen Bildwunsch ab (Knopf „Mit Bildmodell erzeugen“),
+- enthält „Choral“ -> Antwort lehnt einen Songwunsch ab (Knopf „Mit Musikmodell erzeugen“),
 - enthält „WERKZEUG name {json}“ -> Werkzeugaufruf (Stream); nach dem Ergebnis eine kurze
   Antwort, bei generate_image mit ``![Bild](anhang:ID)`` (Bild im Antworttext),
 - sonst eine Markdown-Antwort mit Liste, Code, Formel und SVG.
@@ -45,6 +46,10 @@ ANSWER = (
     "<rect width=\"120\" height=\"60\" rx=\"8\" fill=\"#0b5cad\"/>"
     "<text x=\"60\" y=\"36\" fill=\"#fff\" font-size=\"16\" text-anchor=\"middle\">SVG</text></svg>\n```\n\n"
     "Diesen Absatz kann man markieren, um das Kontextmenü zu öffnen: Die Linde steht am Bach."
+)
+SONG_REFUSAL = (
+    "Da ich ein Textmodell bin, kann ich dir keine Audiodatei vorspielen, aber ich kann dir ein "
+    "**musikalisches Arrangement** erstellen."
 )
 REFUSAL = (
     "Ich kann leider keine Bilder erzeugen. Ich bin ein Textmodell und kann dir nur beschreiben, "
@@ -178,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         call = re.search(r"WERKZEUG (\w+) (\{.*\})", text, re.S)
         if call and last.get("role") != "tool":
             return self._tool_call(body, call.group(1), call.group(2))
-        answer = REFUSAL if "ABLEHNEN" in text else ANSWER
+        answer = REFUSAL if "ABLEHNEN" in text else SONG_REFUSAL if "Choral" in text else ANSWER
         if call:  # Ergebnis des Werkzeugs liegt vor
             result = str(last.get("content") or "")
             log({"path": "tool_result", "content": result[:300]})
