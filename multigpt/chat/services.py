@@ -113,6 +113,7 @@ from .models import (
 from .providers import registry
 from .providers.base import (
     MSG_KEY_EXPIRED,
+    MSG_NO_CREDIT,
     ChatMessage,
     Delta,
     Done,
@@ -1805,6 +1806,9 @@ class _Loop:
                         elif event.message == MSG_KEY_EXPIRED:
                             # Abgelaufener Key mitten im Chat: Anbieter gleich offline schalten.
                             provider_status.mark_key_expired(turn.ai_model.provider_id)
+                        elif event.message == MSG_NO_CREDIT:
+                            # Kein Guthaben (HTTP 402): ebenso, damit es nicht wieder gewählt wird.
+                            provider_status.mark_no_credit(turn.ai_model.provider_id)
                         logger.info(
                             "Anbieterfehler bei Antwort %s (Modell %s)", msg.pk, turn.ai_model.pk
                         )

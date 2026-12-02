@@ -41,7 +41,7 @@ from django.utils import timezone
 from . import detect
 from .models import AIModel, Provider
 from .providers import registry
-from .providers.base import CHECK_UNEXPECTED, MSG_KEY_EXPIRED, CheckResult
+from .providers.base import CHECK_PAYMENT, CHECK_UNEXPECTED, MSG_KEY_EXPIRED, CheckResult
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +119,11 @@ def check_provider(provider: Provider, timeout: float = CHECK_TIMEOUT) -> CheckR
         result = CheckResult(online=False, error=CHECK_UNEXPECTED)
 
     online = result.online
-    fields = {"online": online, "last_error": "" if online else (result.error or "")}
+    error = "" if online else (result.error or "")
+    if online:
+        error = _credit_problem(provider)
+        online = not error
+    fields = {"online": online, "last_error": error}
     if online:
         fields["last_online"] = timezone.now()
         fields["reported_models"] = result.models
@@ -213,6 +217,35 @@ def mark_key_expired(provider_id: int) -> None:
         online=False, last_error=MSG_KEY_EXPIRED, last_checked=timezone.now()
     )
     logger.info("Anbieter %s: Key abgelaufen, jetzt offline", provider_id)
+
+
+def mark_no_credit(provider_id: int) -> None:
+    """Der Anbieter hat mitten im Chat „kein Guthaben“ (HTTP 402) gemeldet: offline mit Ursache,
+    wie bei einem abgelaufenen Key; die Neuprüfung schaltet ihn erst wieder ein, wenn der Abruf
+    (bei DeepSeek samt Guthaben) gelingt."""
+    Provider.objects.filter(pk=provider_id).update(
+        online=False, last_error=CHECK_PAYMENT, last_checked=timezone.now()
+    )
+    logger.info("Anbieter %s: kein Guthaben, jetzt offline", provider_id)
+
+
+CHECK_NO_BALANCE = "Kein Guthaben: Kontostand {total} {currency}. Bitte beim Anbieter aufladen."
+
+
+def _credit_problem(provider: Provider) -> str:
+    """DeepSeek meldet die Modellliste auch ohne Guthaben; deshalb zusätzlich ``/user/balance``.
+    Leer = in Ordnung oder nicht prüfbar (ein Fehler der Abfrage schaltet nichts ab)."""
+    from multigpt.billing import provider_costs
+
+    if provider_costs.vendor(provider) != "deepseek" or not provider.api_key:
+        return ""
+    try:
+        total, currency, available = provider_costs.fetch_balance(provider.api_key)
+    except Exception:  # noqa: BLE001 - Guthaben ist Zusatz, die Prüfung zählt
+        return ""
+    if available:
+        return ""
+    return CHECK_NO_BALANCE.format(total=f"{total:.2f}".replace(".", ","), currency=currency)
 
 
 def invalidate(provider_id: int) -> None:

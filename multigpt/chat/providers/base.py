@@ -459,6 +459,8 @@ MSG_KEY_EXPIRED = (
 
 # Statuscodes, mit denen Anbieter einen abgelaufenen Key melden (Gemini: 400).
 _KEY_EXPIRED_STATUS = (400, 401, 403)
+# Kein Guthaben (HTTP 402, z. B. DeepSeek „Insufficient Balance“): schaltet den Anbieter offline.
+MSG_NO_CREDIT = "Beim Anbieter ist kein Guthaben mehr vorhanden."
 
 
 def _error_strings(body: bytes) -> list[str]:
@@ -573,7 +575,7 @@ def http_error_message(status: int, body: bytes = b"") -> tuple[str, bool]:
     if status in (401, 403):
         return "Der Anbieter hat den Zugang abgelehnt. Bitte den API-Key prüfen.", False
     if status == 402:
-        return "Beim Anbieter ist kein Guthaben mehr vorhanden.", False
+        return MSG_NO_CREDIT, False
     if status == 404:
         return "Modell oder Adresse beim Anbieter nicht gefunden.", False
     if status == 429:

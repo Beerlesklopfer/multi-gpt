@@ -496,3 +496,20 @@ def test_other_errors_do_not_switch_the_provider_offline(
     parse_sse(post(client, conversation, content="Frage", model=ai_model.pk))
     provider.refresh_from_db()
     assert provider.online is True
+
+
+def test_no_credit_mid_chat_switches_the_provider_offline(
+    client, conversation, provider, ai_model, fake
+):
+    """Prod-Chat 69: DeepSeek ohne Guthaben (HTTP 402) blieb in der Auswahl und in der
+    Statusleiste „online“. Jetzt wie ein abgelaufener Key: sofort offline mit Ursache."""
+    from multigpt.chat import status as provider_status
+    from multigpt.chat.providers.base import CHECK_PAYMENT, MSG_NO_CREDIT
+
+    Provider.objects.filter(pk=provider.pk).update(check_status=False, online=True)
+    fake([Error(MSG_NO_CREDIT)])
+    events = parse_sse(post(client, conversation, content="Frage", model=ai_model.pk))
+    assert dict(events)["error"]["message"] == MSG_NO_CREDIT
+    provider.refresh_from_db()
+    assert provider.online is False and provider.last_error == CHECK_PAYMENT
+    assert provider_status.known_offline(provider)
