@@ -31,6 +31,7 @@ import logging
 import random
 import subprocess
 import threading
+import time
 import wave
 
 from django.core.files.base import ContentFile
@@ -566,6 +567,27 @@ def _update_answer(generation: Generation) -> None:
 # --- Worker ----------------------------------------------------------------------------
 
 
+# Eliezer lehnt einen Song mit „insufficient_memory“ ab, solange ein anderes Modell gerade lädt
+# (statt zu warten); auch ein kurz belegter Modellrechner. Dann einige Male neu versuchen.
+LOAD_RETRIES = 4
+LOAD_RETRY_SECONDS = 30
+_RETRY_HINTS = ("speicher", "memory", "gerade in benutzung", "überlastet", "busy")
+
+
+def _retryable(error) -> bool:
+    if isinstance(error, model_manager.SwapPossible):
+        return False
+    if isinstance(error, model_manager.ModelUnavailable):
+        text = error.message.lower()
+    elif isinstance(error, ProviderError):
+        if getattr(error, "status", None) in (409, 429, 503):
+            return True
+        text = str(error).lower()
+    else:
+        return False
+    return any(hint in text for hint in _RETRY_HINTS)
+
+
 class _Interrupted(Exception):
     """Worker endet (SIGTERM): Job wieder einreihen, der Song beginnt später neu."""
 
@@ -590,6 +612,17 @@ def _cancelled(generation: Generation) -> str:
 
 def _job_cancelled(job: Job) -> bool:
     return not Job.objects.filter(pk=job.pk, cancel_requested=False).exists()
+
+
+def _stopped(job: Job, generation: Generation, extract) -> str:
+    """Abbruch (Markierung am Job) oder Ende des Workers (Job wieder einreihen)."""
+    if _job_cancelled(job):
+        logger.info("Song %s abgebrochen (Modellserver rechnet ggf. weiter)", generation.pk)
+        return _cancelled(generation)
+    Generation.objects.filter(pk=generation.pk).update(
+        status=Generation.Status.PENDING, started=None
+    )
+    raise extract.Interrupted()
 
 
 def run_job(job: Job, should_stop) -> str:
@@ -624,33 +657,44 @@ def run_job(job: Job, should_stop) -> str:
     generation.started = timezone.now()
     generation.save(update_fields=["status", "started"])
     adapter = registry.get_adapter(ai_model.provider)
-    outcome: dict = {}
+    for attempt in range(1, LOAD_RETRIES + 1):
+        outcome: dict = {}
 
-    def work():
-        try:
-            with model_manager.use(ai_model, interactive=False):
-                outcome["wav"] = adapter.generate_music(
-                    ai_model.model_id,
-                    resolved["lyrics"],
-                    resolved["description"],
-                    resolved["duration_sec"],
-                    resolved["seed"],
-                )
-        except Exception as exc:  # noqa: BLE001 - wird im Worker-Thread ausgewertet
-            outcome["error"] = exc
+        def work(outcome=outcome):
+            try:
+                with model_manager.use(ai_model, interactive=False):
+                    outcome["wav"] = adapter.generate_music(
+                        ai_model.model_id,
+                        resolved["lyrics"],
+                        resolved["description"],
+                        resolved["duration_sec"],
+                        resolved["seed"],
+                    )
+            except Exception as exc:  # noqa: BLE001 - wird im Worker-Thread ausgewertet
+                outcome["error"] = exc
 
-    thread = threading.Thread(target=work, name=f"music-{generation.pk}", daemon=True)
-    thread.start()
-    while thread.is_alive():
-        thread.join(1.0)
-        if thread.is_alive() and should_stop():
-            if _job_cancelled(job):
-                logger.info("Song %s abgebrochen (Modellserver rechnet ggf. weiter)", generation.pk)
-                return _cancelled(generation)
-            Generation.objects.filter(pk=generation.pk).update(
-                status=Generation.Status.PENDING, started=None
-            )
-            raise extract.Interrupted()
+        thread = threading.Thread(target=work, name=f"music-{generation.pk}", daemon=True)
+        thread.start()
+        while thread.is_alive():
+            thread.join(1.0)
+            if thread.is_alive() and should_stop():
+                return _stopped(job, generation, extract)
+        error = outcome.get("error")
+        if error is None or attempt == LOAD_RETRIES or not _retryable(error):
+            break
+        logger.info(
+            "Song %s: Modellrechner belegt (Versuch %d von %d), neuer Versuch in %d s",
+            generation.pk,
+            attempt,
+            LOAD_RETRIES,
+            LOAD_RETRY_SECONDS,
+        )
+        waited = 0.0
+        while waited < LOAD_RETRY_SECONDS:
+            time.sleep(1.0)
+            waited += 1.0
+            if should_stop():
+                return _stopped(job, generation, extract)
     error = outcome.get("error")
     if isinstance(error, model_manager.ModelUnavailable):
         return _fail(generation, error.message)

@@ -878,6 +878,26 @@ def own_instance(ai_model: AIModel, instance_id: str) -> bool:
     return bool(loaded) and loaded == instance_id
 
 
+def exclusive_work(provider) -> bool:
+    """Wartet oder läuft auf ``provider`` ein Auftrag, der die Grafikkarte allein braucht (Song,
+    Bild)? Dann lädt der Wächter keine angehefteten Modelle nach: Eliezer lehnt einen Song bzw.
+    ein Bild sofort ab, solange ein anderes Modell gerade lädt (2026-12-02, Probe auf WS-JOERG)."""
+    from .models import Generation
+
+    exclusive = (AIModel.Capability.IMAGE, AIModel.Capability.MUSIC)
+    if ModelLease.objects.filter(
+        ai_model__provider=provider,
+        ai_model__capability__in=exclusive,
+        expires__gt=timezone.now(),
+    ).exists():
+        return True
+    return Generation.objects.filter(
+        kind=Generation.Kind.MUSIC,
+        status__in=(Generation.Status.PENDING, Generation.Status.RUNNING),
+        ai_model__provider=provider,
+    ).exists()
+
+
 def keep_pinned_loaded() -> int:
     """Worker: angeheftete Modelle wieder laden, wenn sie fehlen (Neustart des Anbieters,
     von Eliezer selbst verdrängt). Sprachmodelle sind ab Werk angeheftet, damit Mikrofon und
@@ -892,9 +912,15 @@ def keep_pinned_loaded() -> int:
         provider__is_local=True,
         provider__vram_budget_gb__isnull=False,
     ).select_related("provider")
+    busy: dict[int, bool] = {}
     for ai_model in pinned:
         if not managed(ai_model.provider):
             continue
+        provider_id = ai_model.provider_id
+        if provider_id not in busy:
+            busy[provider_id] = exclusive_work(ai_model.provider)
+        if busy[provider_id]:
+            continue  # Song oder Bild: danach wieder laden
         try:
             _check_backoff(ai_model)
         except ModelUnavailable:

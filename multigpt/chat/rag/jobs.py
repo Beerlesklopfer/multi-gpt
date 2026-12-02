@@ -29,7 +29,7 @@ from collections.abc import Callable
 from datetime import timedelta
 
 from django.conf import settings
-from django.db import transaction
+from django.db import connection, transaction
 from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.utils import timezone
 
@@ -131,6 +131,19 @@ PRIORITY = Case(
 )
 
 
+# Songs (M11) nur einer zugleich: Der Modellrechner rechnet ohnehin einen nach dem anderen, ein
+# zweiter würde dort warten oder abgelehnt werden und eine Spur minutenlang blockieren.
+MUSIC_LOCK = 0x4D475053  # Schlüssel der Transaktionssperre beim Abholen von Songs
+
+
+def _music_running(now) -> bool:
+    return Job.objects.filter(
+        kind=Job.Kind.GENERATE_MUSIC,
+        status=Job.Status.RUNNING,
+        locked_at__gte=now - STALE_AFTER,
+    ).exists()
+
+
 def claim_next(urgent_only: bool = False) -> Job | None:
     """Nächsten fälligen Job sperren, auf „läuft“ setzen und zurückgeben.
 
@@ -140,6 +153,12 @@ def claim_next(urgent_only: bool = False) -> Job | None:
     now = timezone.now()
     with transaction.atomic():
         qs = Job.objects.select_for_update(skip_locked=True, of=("self",))
+        if connection.vendor == "postgresql":
+            # Abholungen nacheinander prüfen, sonst nähmen zwei Spuren gleichzeitig je einen Song.
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(%s)", [MUSIC_LOCK])
+        if _music_running(now):
+            qs = qs.exclude(kind=Job.Kind.GENERATE_MUSIC)
         if urgent_only:
             qs = qs.filter(Q(run__kind__in=URGENT_RUN_KINDS) | Q(kind=Job.Kind.GENERATE_MUSIC))
         job = (

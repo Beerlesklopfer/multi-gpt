@@ -55,15 +55,25 @@ def wav_bytes(seconds=1.0, rate=44100) -> bytes:
 
 
 class FakeMusicAdapter:
-    def __init__(self, provider, calls, *, fail=None, lyrics="[verse]\nNeu\n[chorus]\nRefrain"):
+    def __init__(
+        self,
+        provider,
+        calls,
+        *,
+        fail=None,
+        fail_times=None,
+        lyrics="[verse]\nNeu\n[chorus]\nRefrain",
+    ):
         self.provider = provider
         self.calls = calls
         self.fail = fail
+        self.fail_times = fail_times  # so oft scheitern, dann gelingen
         self.lyrics = lyrics
 
     def generate_music(self, model_id, lyrics, description, duration_sec, seed):
         self.calls.append(("music", model_id, lyrics, description, duration_sec, seed))
-        if self.fail:
+        failures = sum(1 for c in self.calls if c[0] == "music") - 1
+        if self.fail and (self.fail_times is None or failures < self.fail_times):
             raise self.fail
         return wav_bytes(1.5)
 
@@ -77,6 +87,11 @@ class FakeMusicAdapter:
 @pytest.fixture(autouse=True)
 def media(settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path / "media"
+
+
+@pytest.fixture(autouse=True)
+def _fast_retries(monkeypatch):
+    monkeypatch.setattr(music, "LOAD_RETRY_SECONDS", 0)
 
 
 @pytest.fixture(autouse=True)
@@ -269,10 +284,11 @@ def test_music_mode_queues_the_song_and_the_worker_attaches_an_mp3(
 
 @pytest.mark.django_db
 def test_failed_song_is_reported_on_the_answer(client, adult, conversation, music_model, fake):
-    fake(fail=ProviderError("Nicht genug Speicher auf dem Modellrechner"))
+    calls = fake(fail=ProviderError("Nicht genug Speicher auf dem Modellrechner"))
     send(client, conversation)
     run_all_jobs()
     generation = Generation.objects.get()
+    assert len(calls) == music.LOAD_RETRIES  # belegt: einige Male neu versucht
     assert generation.status == Generation.Status.FAILED
     assert generation.error == "Nicht genug Speicher auf dem Modellrechner"
     assert generation.message.status == Message.Status.ERROR
@@ -575,3 +591,58 @@ def test_card_can_set_an_explicit_seed(client, adult, conversation, music_model,
     assert [c[5] for c in calls if c[0] == "music"] == [1, 1623]
     page = client.get(reverse("chat:conversation", args=[conversation.pk])).content.decode()
     assert "Mit diesem Seed" in page and 'value="1623"' in page
+
+
+# --- Grafikkarte: ein Song zugleich, Wächter pausiert, neue Versuche ----------------
+
+
+@needs_ffmpeg
+@pytest.mark.django_db
+def test_song_is_retried_when_the_model_server_is_busy(
+    client, adult, conversation, music_model, fake
+):
+    calls = fake(
+        fail=ProviderError("Nicht genug Speicher auf dem Modellrechner (Not enough memory)"),
+        fail_times=2,
+    )
+    send(client, conversation)
+    run_all_jobs()
+    generation = Generation.objects.get()
+    assert generation.status == Generation.Status.DONE and len(calls) == 3
+
+
+@pytest.mark.django_db
+def test_other_errors_are_not_retried(client, adult, conversation, music_model, fake):
+    calls = fake(fail=ProviderError("Modell oder Adresse beim Anbieter nicht gefunden."))
+    send(client, conversation)
+    run_all_jobs()
+    assert len(calls) == 1 and Generation.objects.get().status == Generation.Status.FAILED
+
+
+@pytest.mark.django_db
+def test_only_one_song_runs_at_a_time(client, adult, conversation, music_model, fake):
+    fake()
+    send(client, conversation)
+    send(client, conversation, content="second song, folk")
+    first = jobs.claim_next()
+    assert first is not None and first.kind == Job.Kind.GENERATE_MUSIC
+    assert jobs.claim_next() is None  # zweiter Song wartet
+    Job.objects.filter(pk=first.pk).update(status=Job.Status.DONE)
+    second = jobs.claim_next()
+    assert second is not None and second.kind == Job.Kind.GENERATE_MUSIC
+    assert second.pk != first.pk
+
+
+@pytest.mark.django_db
+def test_pinned_models_wait_while_a_song_is_open(adult, conversation, music_model, fake):
+    from multigpt.chat import model_manager
+
+    fake()
+    assert model_manager.exclusive_work(music_model.provider) is False
+    answer = Message.objects.create(conversation=conversation, role="assistant", content="")
+    generation = music.enqueue(
+        adult, answer, music_model, music.clean_request(adult, "folk", "", True, 30, 1)
+    )
+    assert model_manager.exclusive_work(music_model.provider) is True
+    music.cancel(generation)
+    assert model_manager.exclusive_work(music_model.provider) is False
