@@ -11,21 +11,28 @@ def music_for_adults(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('accounts', '0017_username_case_insensitive'),
+        ("accounts", "0017_username_case_insensitive"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='role',
-            name='can_music',
-            field=models.BooleanField(default=False, verbose_name='Musik erzeugen'),
+            model_name="role",
+            name="can_music",
+            field=models.BooleanField(default=False, verbose_name="Musik erzeugen"),
         ),
         migrations.AddField(
-            model_name='role',
-            name='music_max_seconds',
-            field=models.PositiveIntegerField(default=1200, help_text='Längster Song, den das Konto bestellen darf. Wirksam ist höchstens, was das Musikmodell kann (MiniMax Music 3 über Eliezer: 300 s).', validators=[django.core.validators.MinValueValidator(10), django.core.validators.MaxValueValidator(3600)], verbose_name='Höchstlänge je Song (Sekunden)'),
+            model_name="role",
+            name="music_max_seconds",
+            field=models.PositiveIntegerField(
+                default=1200,
+                help_text="Längster Song, den das Konto bestellen darf. Wirksam ist höchstens, was das Musikmodell kann (MiniMax Music 3 über Eliezer: 300 s).",
+                validators=[
+                    django.core.validators.MinValueValidator(10),
+                    django.core.validators.MaxValueValidator(3600),
+                ],
+                verbose_name="Höchstlänge je Song (Sekunden)",
+            ),
         ),
         migrations.RunPython(music_for_adults, migrations.RunPython.noop),
     ]

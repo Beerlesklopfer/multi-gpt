@@ -7,83 +7,232 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('chat', '0056_speech_silence_check'),
+        ("chat", "0056_speech_silence_check"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='chatsettings',
-            name='default_music_model',
-            field=models.ForeignKey(blank=True, help_text='Für das Werkzeug „Musik erzeugen“ und den Modus „Musik“. Leer bzw. nicht nutzbar = das erste freigegebene Musikmodell.', limit_choices_to={'capability': 'music'}, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='chat.aimodel', verbose_name='Standard-Musikmodell'),
+            model_name="chatsettings",
+            name="default_music_model",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="Für das Werkzeug „Musik erzeugen“ und den Modus „Musik“. Leer bzw. nicht nutzbar = das erste freigegebene Musikmodell.",
+                limit_choices_to={"capability": "music"},
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="+",
+                to="chat.aimodel",
+                verbose_name="Standard-Musikmodell",
+            ),
         ),
         migrations.AddField(
-            model_name='chatsettings',
-            name='music_limiter',
-            field=models.FloatField(default=0.95, help_text='Höchster Pegel nach der Anhebung (1,0 = Vollaussteuerung), gegen Übersteuern.', validators=[django.core.validators.MinValueValidator(0.5), django.core.validators.MaxValueValidator(1.0)], verbose_name='Begrenzer (Spitze)'),
+            model_name="chatsettings",
+            name="music_limiter",
+            field=models.FloatField(
+                default=0.95,
+                help_text="Höchster Pegel nach der Anhebung (1,0 = Vollaussteuerung), gegen Übersteuern.",
+                validators=[
+                    django.core.validators.MinValueValidator(0.5),
+                    django.core.validators.MaxValueValidator(1.0),
+                ],
+                verbose_name="Begrenzer (Spitze)",
+            ),
         ),
         migrations.AddField(
-            model_name='chatsettings',
-            name='music_tool_confirm',
-            field=models.BooleanField(default=True, help_text='Chatmodelle fragen vor jedem Song nach (ein Song belegt die Grafikkarte minutenlang und kostet je Sekunde).', verbose_name='Rückfrage vor Musik über das Werkzeug'),
+            model_name="chatsettings",
+            name="music_tool_confirm",
+            field=models.BooleanField(
+                default=True,
+                help_text="Chatmodelle fragen vor jedem Song nach (ein Song belegt die Grafikkarte minutenlang und kostet je Sekunde).",
+                verbose_name="Rückfrage vor Musik über das Werkzeug",
+            ),
         ),
         migrations.AddField(
-            model_name='chatsettings',
-            name='music_treble',
-            field=models.BooleanField(default=True, help_text='MiniMax Music 3 klingt in den Höhen gedämpft; eine sanfte Anhebung ab der Einsatzfrequenz klingt natürlicher. Läuft beim Umwandeln nach MP3 mit.', verbose_name='Höhen anheben'),
+            model_name="chatsettings",
+            name="music_treble",
+            field=models.BooleanField(
+                default=True,
+                help_text="MiniMax Music 3 klingt in den Höhen gedämpft; eine sanfte Anhebung ab der Einsatzfrequenz klingt natürlicher. Läuft beim Umwandeln nach MP3 mit.",
+                verbose_name="Höhen anheben",
+            ),
         ),
         migrations.AddField(
-            model_name='chatsettings',
-            name='music_treble_freq_khz',
-            field=models.FloatField(default=12.0, validators=[django.core.validators.MinValueValidator(4), django.core.validators.MaxValueValidator(18)], verbose_name='Einsatzfrequenz (kHz)'),
+            model_name="chatsettings",
+            name="music_treble_freq_khz",
+            field=models.FloatField(
+                default=12.0,
+                validators=[
+                    django.core.validators.MinValueValidator(4),
+                    django.core.validators.MaxValueValidator(18),
+                ],
+                verbose_name="Einsatzfrequenz (kHz)",
+            ),
         ),
         migrations.AddField(
-            model_name='chatsettings',
-            name='music_treble_gain_db',
-            field=models.FloatField(default=6.0, validators=[django.core.validators.MinValueValidator(0), django.core.validators.MaxValueValidator(12)], verbose_name='Anhebung (dB)'),
+            model_name="chatsettings",
+            name="music_treble_gain_db",
+            field=models.FloatField(
+                default=6.0,
+                validators=[
+                    django.core.validators.MinValueValidator(0),
+                    django.core.validators.MaxValueValidator(12),
+                ],
+                verbose_name="Anhebung (dB)",
+            ),
         ),
         migrations.AddField(
-            model_name='chatsettings',
-            name='music_treble_width',
-            field=models.FloatField(default=0.7, help_text='Flanke des Filters (0,3 weich bis 1,0 steil).', validators=[django.core.validators.MinValueValidator(0.3), django.core.validators.MaxValueValidator(1.0)], verbose_name='Steilheit'),
+            model_name="chatsettings",
+            name="music_treble_width",
+            field=models.FloatField(
+                default=0.7,
+                help_text="Flanke des Filters (0,3 weich bis 1,0 steil).",
+                validators=[
+                    django.core.validators.MinValueValidator(0.3),
+                    django.core.validators.MaxValueValidator(1.0),
+                ],
+                verbose_name="Steilheit",
+            ),
         ),
         migrations.AlterField(
-            model_name='job',
-            name='kind',
-            field=models.CharField(choices=[('index_document', 'Dokument indexieren'), ('scan_directory', 'Verzeichnis einlesen'), ('generate_music', 'Musik erzeugen')], max_length=50, verbose_name='Art'),
+            model_name="job",
+            name="kind",
+            field=models.CharField(
+                choices=[
+                    ("index_document", "Dokument indexieren"),
+                    ("scan_directory", "Verzeichnis einlesen"),
+                    ("generate_music", "Musik erzeugen"),
+                ],
+                max_length=50,
+                verbose_name="Art",
+            ),
         ),
         migrations.CreateModel(
-            name='Generation',
+            name="Generation",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('kind', models.CharField(choices=[('image', 'Bild'), ('music', 'Musik')], max_length=10, verbose_name='Art')),
-                ('status', models.CharField(choices=[('pending', 'wartet'), ('running', 'läuft'), ('done', 'fertig'), ('failed', 'fehlgeschlagen'), ('cancelled', 'abgebrochen')], default='pending', max_length=12, verbose_name='Status')),
-                ('requested', models.JSONField(blank=True, default=dict, verbose_name='verlangt')),
-                ('resolved', models.JSONField(blank=True, default=dict, verbose_name='verwendet')),
-                ('engine', models.JSONField(blank=True, default=dict, verbose_name='Motor')),
-                ('postprocess', models.JSONField(blank=True, default=dict, verbose_name='Nachbearbeitung')),
-                ('sources', models.JSONField(blank=True, default=list, verbose_name='Vorlagen')),
-                ('variant_index', models.PositiveSmallIntegerField(default=0, verbose_name='Variante')),
-                ('reproducible', models.BooleanField(default=False, verbose_name='wiederholbar')),
-                ('reproducible_reason', models.CharField(blank=True, max_length=200, verbose_name='Grund')),
-                ('error', models.TextField(blank=True, verbose_name='Fehler')),
-                ('started', models.DateTimeField(blank=True, null=True, verbose_name='begonnen')),
-                ('finished', models.DateTimeField(blank=True, null=True, verbose_name='beendet')),
-                ('created', models.DateTimeField(auto_now_add=True, verbose_name='angelegt')),
-                ('ai_model', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='chat.aimodel', verbose_name='Modell')),
-                ('attachment', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='generations', to='chat.attachment', verbose_name='Ergebnis')),
-                ('job', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='chat.job', verbose_name='Hintergrundjob')),
-                ('message', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='generations', to='chat.message', verbose_name='Antwort')),
-                ('user', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to=settings.AUTH_USER_MODEL, verbose_name='Konto')),
-                ('variant_of', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='variants', to='chat.generation', verbose_name='Variante von')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "kind",
+                    models.CharField(
+                        choices=[("image", "Bild"), ("music", "Musik")],
+                        max_length=10,
+                        verbose_name="Art",
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "wartet"),
+                            ("running", "läuft"),
+                            ("done", "fertig"),
+                            ("failed", "fehlgeschlagen"),
+                            ("cancelled", "abgebrochen"),
+                        ],
+                        default="pending",
+                        max_length=12,
+                        verbose_name="Status",
+                    ),
+                ),
+                ("requested", models.JSONField(blank=True, default=dict, verbose_name="verlangt")),
+                ("resolved", models.JSONField(blank=True, default=dict, verbose_name="verwendet")),
+                ("engine", models.JSONField(blank=True, default=dict, verbose_name="Motor")),
+                (
+                    "postprocess",
+                    models.JSONField(blank=True, default=dict, verbose_name="Nachbearbeitung"),
+                ),
+                ("sources", models.JSONField(blank=True, default=list, verbose_name="Vorlagen")),
+                (
+                    "variant_index",
+                    models.PositiveSmallIntegerField(default=0, verbose_name="Variante"),
+                ),
+                ("reproducible", models.BooleanField(default=False, verbose_name="wiederholbar")),
+                (
+                    "reproducible_reason",
+                    models.CharField(blank=True, max_length=200, verbose_name="Grund"),
+                ),
+                ("error", models.TextField(blank=True, verbose_name="Fehler")),
+                ("started", models.DateTimeField(blank=True, null=True, verbose_name="begonnen")),
+                ("finished", models.DateTimeField(blank=True, null=True, verbose_name="beendet")),
+                ("created", models.DateTimeField(auto_now_add=True, verbose_name="angelegt")),
+                (
+                    "ai_model",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to="chat.aimodel",
+                        verbose_name="Modell",
+                    ),
+                ),
+                (
+                    "attachment",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="generations",
+                        to="chat.attachment",
+                        verbose_name="Ergebnis",
+                    ),
+                ),
+                (
+                    "job",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to="chat.job",
+                        verbose_name="Hintergrundjob",
+                    ),
+                ),
+                (
+                    "message",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="generations",
+                        to="chat.message",
+                        verbose_name="Antwort",
+                    ),
+                ),
+                (
+                    "user",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Konto",
+                    ),
+                ),
+                (
+                    "variant_of",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="variants",
+                        to="chat.generation",
+                        verbose_name="Variante von",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Erzeugung',
-                'verbose_name_plural': 'Erzeugungen',
-                'ordering': ['created', 'id'],
-                'indexes': [models.Index(fields=['kind', 'status'], name='chat_generation_kind_status')],
+                "verbose_name": "Erzeugung",
+                "verbose_name_plural": "Erzeugungen",
+                "ordering": ["created", "id"],
+                "indexes": [
+                    models.Index(fields=["kind", "status"], name="chat_generation_kind_status")
+                ],
             },
         ),
     ]

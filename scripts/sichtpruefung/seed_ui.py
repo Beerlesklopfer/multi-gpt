@@ -31,31 +31,53 @@ anna, ben = User.objects.get(username="anna"), User.objects.get(username="ben")
 
 fake, _ = Provider.objects.update_or_create(
     name="Fake",
-    defaults={"kind": "openai_compat", "base_url": "http://127.0.0.1:8099/v1", "is_local": True,
-              "check_status": False, "active": True},
+    defaults={
+        "kind": "openai_compat",
+        "base_url": "http://127.0.0.1:8099/v1",
+        "is_local": True,
+        "check_status": False,
+        "active": True,
+    },
 )
 
 
 def model(model_id, name, capability, **extra):
     obj, _ = AIModel.objects.update_or_create(
-        provider=fake, model_id=model_id,
+        provider=fake,
+        model_id=model_id,
         defaults={"display_name": name, "capability": capability, "active": True, **extra},
     )
     return obj
 
 
-chat = model("fake-chat", "Fake Chat", "chat", supports_tools=True, supports_vision=True, sort_order=0,
-             mcp_access="all")
-image = model("fake-image", "Fake Bild", "image", can_edit_images=True, image_continue_max_chars=None)
-image2 = model("fake-image-2", "Fake Bild 2", "image", can_edit_images=True, image_continue_max_chars=50)
+chat = model(
+    "fake-chat",
+    "Fake Chat",
+    "chat",
+    supports_tools=True,
+    supports_vision=True,
+    sort_order=0,
+    mcp_access="all",
+)
+image = model(
+    "fake-image", "Fake Bild", "image", can_edit_images=True, image_continue_max_chars=None
+)
+image2 = model(
+    "fake-image-2", "Fake Bild 2", "image", can_edit_images=True, image_continue_max_chars=50
+)
 stt = model("fake-stt", "Fake Erkennung", "stt")
 tts = model("fake-tts", "Fake Vorlesen", "tts")
 song = model("fake-music", "Fake Musik", "music")
 
 for key in ("admin", "adult"):
     Role.objects.filter(key=key).update(
-        can_images=True, can_voice=True, can_share=True, can_compute=True,
-        can_create_documents=True, all_models=True, can_music=True,
+        can_images=True,
+        can_voice=True,
+        can_share=True,
+        can_compute=True,
+        can_create_documents=True,
+        all_models=True,
+        can_music=True,
     )
 
 cs = ChatSettings.load() if hasattr(ChatSettings, "load") else ChatSettings.objects.first()
@@ -77,14 +99,21 @@ garden = Conversation.objects.filter(user=anna, project=project).first()
 if garden is None:
     garden = Conversation.objects.create(user=anna, title="Garten im Herbst", project=project)
     append_message(garden, role="user", content="Was pflanze ich im Herbst?", author=anna)
-    append_message(garden, role="assistant", content="Tulpen und Narzissen.", model=chat, status="complete")
+    append_message(
+        garden, role="assistant", content="Tulpen und Narzissen.", model=chat, status="complete"
+    )
 
 refusal = Conversation.objects.filter(user=anna, title="Bildwunsch abgelehnt").first()
 if refusal is None:
-    refusal = Conversation.objects.create(user=anna, title="Bildwunsch abgelehnt", default_model=chat)
+    refusal = Conversation.objects.create(
+        user=anna, title="Bildwunsch abgelehnt", default_model=chat
+    )
     append_message(refusal, role="user", content="Mal mir eine Katze", author=anna)
     append_message(
-        refusal, role="assistant", model=chat, status="complete",
+        refusal,
+        role="assistant",
+        model=chat,
+        status="complete",
         content="Ich kann leider keine Bilder erzeugen. Ich bin ein Textmodell und kann dir nur "
         "beschreiben, wie das Bild aussehen könnte.",
     )

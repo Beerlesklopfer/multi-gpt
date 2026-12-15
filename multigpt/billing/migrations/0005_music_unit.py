@@ -4,15 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('billing', '0004_cost_reports'),
+        ("billing", "0004_cost_reports"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='modelprice',
-            name='unit_prices',
-            field=models.JSONField(blank=True, default=dict, help_text='JSON, z. B. {"web_search": 0.01, "image:high": 0.17}. Schlüssel: web_search, web_fetch, image, audio_minute, audio_second, tts_characters, request, runtime_minute', verbose_name='Gebühren je Einheit'),
+            model_name="modelprice",
+            name="unit_prices",
+            field=models.JSONField(
+                blank=True,
+                default=dict,
+                help_text='JSON, z. B. {"web_search": 0.01, "image:high": 0.17}. Schlüssel: web_search, web_fetch, image, audio_minute, audio_second, tts_characters, request, runtime_minute',
+                verbose_name="Gebühren je Einheit",
+            ),
         ),
     ]

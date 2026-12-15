@@ -18,8 +18,8 @@ Steuerung über die letzte Nutzernachricht:
 
 import io
 import json
-import re
 import math
+import re
 import struct
 import sys
 import threading
@@ -42,9 +42,9 @@ ANSWER = (
     "- erster Punkt\n- zweiter Punkt\n\n"
     "Eine Formel: $E = mc^2$.\n\n"
     "```python\nprint(6 * 7)\n```\n\n"
-    "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"120\" height=\"60\">"
-    "<rect width=\"120\" height=\"60\" rx=\"8\" fill=\"#0b5cad\"/>"
-    "<text x=\"60\" y=\"36\" fill=\"#fff\" font-size=\"16\" text-anchor=\"middle\">SVG</text></svg>\n```\n\n"
+    '```svg\n<svg xmlns="http://www.w3.org/2000/svg" width="120" height="60">'
+    '<rect width="120" height="60" rx="8" fill="#0b5cad"/>'
+    '<text x="60" y="36" fill="#fff" font-size="16" text-anchor="middle">SVG</text></svg>\n```\n\n'
     "Diesen Absatz kann man markieren, um das Kontextmenü zu öffnen: Die Linde steht am Bach."
 )
 SONG_REFUSAL = (
@@ -66,7 +66,9 @@ def log(entry: dict) -> None:
 def png(text: str, size=(512, 512)) -> bytes:
     image = Image.new("RGB", size, (40, 110, 190))
     draw = ImageDraw.Draw(image)
-    draw.ellipse((size[0] // 4, size[1] // 4, 3 * size[0] // 4, 3 * size[1] // 4), fill=(240, 200, 60))
+    draw.ellipse(
+        (size[0] // 4, size[1] // 4, 3 * size[0] // 4, 3 * size[1] // 4), fill=(240, 200, 60)
+    )
     draw.text((10, 10), text[:40], fill=(255, 255, 255))
     out = io.BytesIO()
     image.save(out, "PNG")
@@ -138,7 +140,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.rstrip("/") == "/v1/models":
-            self._json(200, {"object": "list", "data": [{"id": m, "object": "model"} for m in MODELS]})
+            self._json(
+                200, {"object": "list", "data": [{"id": m, "object": "model"} for m in MODELS]}
+            )
         else:
             self._json(404, {"error": {"message": "unknown endpoint"}})
 
@@ -149,37 +153,88 @@ class Handler(BaseHTTPRequestHandler):
             return self._chat(json.loads(raw or b"{}"))
         if path == "/v1/images/generations":
             body = json.loads(raw or b"{}")
-            log({"path": path, "model": body.get("model"), "prompt": body.get("prompt"), "size": body.get("size"), "n": body.get("n")})
+            log(
+                {
+                    "path": path,
+                    "model": body.get("model"),
+                    "prompt": body.get("prompt"),
+                    "size": body.get("size"),
+                    "n": body.get("n"),
+                }
+            )
             import base64
 
             n = int(body.get("n") or 1)
-            data = [{"b64_json": base64.b64encode(png(body.get("prompt") or "")).decode()} for _ in range(n)]
+            data = [
+                {"b64_json": base64.b64encode(png(body.get("prompt") or "")).decode()}
+                for _ in range(n)
+            ]
             return self._json(200, {"created": int(time.time()), "data": data})
         if path == "/v1/images/edits":
             fields = self._multipart(raw)
-            log({"path": path, "fields": sorted(k for k in fields if k), "mask": "mask" in fields, "prompt": (fields.get("prompt") or [""])[0]})
+            log(
+                {
+                    "path": path,
+                    "fields": sorted(k for k in fields if k),
+                    "mask": "mask" in fields,
+                    "prompt": (fields.get("prompt") or [""])[0],
+                }
+            )
             import base64
 
-            return self._json(200, {"created": int(time.time()), "data": [{"b64_json": base64.b64encode(png("bearbeitet")).decode()}]})
+            return self._json(
+                200,
+                {
+                    "created": int(time.time()),
+                    "data": [{"b64_json": base64.b64encode(png("bearbeitet")).decode()}],
+                },
+            )
         if path == "/v1/audio/transcriptions":
             fields = self._multipart(raw)
             log({"path": path, "fields": sorted(k for k in fields if k)})
             return self._json(200, {"text": "Hallo aus dem Mikrofon", "duration": 1.5})
         if path == "/v1/audio/speech":
             body = json.loads(raw or b"{}")
-            log({"path": path, "model": body.get("model"), "input": (body.get("input") or "")[:80],
-                 "voice": body.get("voice"), "instructions": body.get("instructions"),
-                 "seed": body.get("seed"), "duration_sec": body.get("duration_sec")})
-            return self._send(200, wav(3.0 if body.get("model") == "fake-music" else 1.0), "audio/wav")
+            log(
+                {
+                    "path": path,
+                    "model": body.get("model"),
+                    "input": (body.get("input") or "")[:80],
+                    "voice": body.get("voice"),
+                    "instructions": body.get("instructions"),
+                    "seed": body.get("seed"),
+                    "duration_sec": body.get("duration_sec"),
+                }
+            )
+            return self._send(
+                200, wav(3.0 if body.get("model") == "fake-music" else 1.0), "audio/wav"
+            )
         self._json(404, {"error": {"message": "unknown endpoint"}})
 
     def _chat(self, body: dict):
         messages = body.get("messages") or []
         text = last_user_text(messages)
         last = messages[-1] if messages else {}
-        log({"path": "/v1/chat/completions", "model": body.get("model"), "stream": bool(body.get("stream")), "user": text[:120], "tools": len(body.get("tools") or []), "last_role": last.get("role")})
+        log(
+            {
+                "path": "/v1/chat/completions",
+                "model": body.get("model"),
+                "stream": bool(body.get("stream")),
+                "user": text[:120],
+                "tools": len(body.get("tools") or []),
+                "last_role": last.get("role"),
+            }
+        )
         if "FEHLER" in text:
-            return self._json(500, {"error": {"message": "Simulierter Serverfehler für die Sichtprüfung", "type": "server_error"}})
+            return self._json(
+                500,
+                {
+                    "error": {
+                        "message": "Simulierter Serverfehler für die Sichtprüfung",
+                        "type": "server_error",
+                    }
+                },
+            )
         call = re.search(r"WERKZEUG (\w+) (\{.*\})", text, re.S)
         if call and last.get("role") != "tool":
             return self._tool_call(body, call.group(1), call.group(2))
@@ -192,11 +247,22 @@ class Handler(BaseHTTPRequestHandler):
             if call.group(1) == "generate_image" and ids:
                 answer += f"![Bild](anhang:{ids[0]})\n\nDas Bild steht oben im Text."
         if not body.get("stream"):
-            return self._json(200, {
-                "id": "fake", "object": "chat.completion", "model": body.get("model"),
-                "choices": [{"index": 0, "message": {"role": "assistant", "content": answer}, "finish_reason": "stop"}],
-                "usage": {"prompt_tokens": 20, "completion_tokens": 40, "total_tokens": 60},
-            })
+            return self._json(
+                200,
+                {
+                    "id": "fake",
+                    "object": "chat.completion",
+                    "model": body.get("model"),
+                    "choices": [
+                        {
+                            "index": 0,
+                            "message": {"role": "assistant", "content": answer},
+                            "finish_reason": "stop",
+                        }
+                    ],
+                    "usage": {"prompt_tokens": 20, "completion_tokens": 40, "total_tokens": 60},
+                },
+            )
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Cache-Control", "no-cache")
@@ -209,10 +275,16 @@ class Handler(BaseHTTPRequestHandler):
         base = {"id": "fake", "object": "chat.completion.chunk", "model": body.get("model")}
         emit({**base, "choices": [{"index": 0, "delta": {"role": "assistant", "content": ""}}]})
         for i in range(0, len(answer), 24):
-            emit({**base, "choices": [{"index": 0, "delta": {"content": answer[i:i + 24]}}]})
+            emit({**base, "choices": [{"index": 0, "delta": {"content": answer[i : i + 24]}}]})
             time.sleep(0.02)
         emit({**base, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
-        emit({**base, "choices": [], "usage": {"prompt_tokens": 20, "completion_tokens": 40, "total_tokens": 60}})
+        emit(
+            {
+                **base,
+                "choices": [],
+                "usage": {"prompt_tokens": 20, "completion_tokens": 40, "total_tokens": 60},
+            }
+        )
         self.wfile.write(b"data: [DONE]\n\n")
         self.wfile.flush()
         self.close_connection = True
@@ -220,21 +292,77 @@ class Handler(BaseHTTPRequestHandler):
 
 def _tool_chunks(body, name, arguments):
     base = {"id": "fake", "object": "chat.completion.chunk", "model": body.get("model")}
-    yield {**base, "choices": [{"index": 0, "delta": {"role": "assistant", "content": None, "tool_calls": [
-        {"index": 0, "id": f"call_{int(time.time() * 1000)}", "type": "function", "function": {"name": name, "arguments": ""}}]}}]}
+    yield {
+        **base,
+        "choices": [
+            {
+                "index": 0,
+                "delta": {
+                    "role": "assistant",
+                    "content": None,
+                    "tool_calls": [
+                        {
+                            "index": 0,
+                            "id": f"call_{int(time.time() * 1000)}",
+                            "type": "function",
+                            "function": {"name": name, "arguments": ""},
+                        }
+                    ],
+                },
+            }
+        ],
+    }
     for i in range(0, len(arguments), 20):
-        yield {**base, "choices": [{"index": 0, "delta": {"tool_calls": [{"index": 0, "function": {"arguments": arguments[i:i + 20]}}]}}]}
+        yield {
+            **base,
+            "choices": [
+                {
+                    "index": 0,
+                    "delta": {
+                        "tool_calls": [
+                            {"index": 0, "function": {"arguments": arguments[i : i + 20]}}
+                        ]
+                    },
+                }
+            ],
+        }
     yield {**base, "choices": [{"index": 0, "delta": {}, "finish_reason": "tool_calls"}]}
-    yield {**base, "choices": [], "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30}}
+    yield {
+        **base,
+        "choices": [],
+        "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30},
+    }
 
 
 def tool_call(self, body, name, arguments):
     log({"path": "tool_call", "name": name, "arguments": arguments[:200]})
     if not body.get("stream"):
-        return self._json(200, {"id": "fake", "object": "chat.completion", "model": body.get("model"), "choices": [
-            {"index": 0, "finish_reason": "tool_calls", "message": {"role": "assistant", "content": None, "tool_calls": [
-                {"id": "call_1", "type": "function", "function": {"name": name, "arguments": arguments}}]}}],
-            "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30}})
+        return self._json(
+            200,
+            {
+                "id": "fake",
+                "object": "chat.completion",
+                "model": body.get("model"),
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "role": "assistant",
+                            "content": None,
+                            "tool_calls": [
+                                {
+                                    "id": "call_1",
+                                    "type": "function",
+                                    "function": {"name": name, "arguments": arguments},
+                                }
+                            ],
+                        },
+                    }
+                ],
+                "usage": {"prompt_tokens": 20, "completion_tokens": 10, "total_tokens": 30},
+            },
+        )
     self.send_response(200)
     self.send_header("Content-Type", "text/event-stream")
     self.send_header("Cache-Control", "no-cache")
