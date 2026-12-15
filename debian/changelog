@@ -1,3 +1,18 @@
+multi-gpt (0.4.3) unstable; urgency=medium
+
+  * Musik (M11): Songs über Eliezer (MiniMax Music 3) im Worker, MP3 mit
+    Höhenanhebung, Seed, Versionen der Antwort, Werkzeug generate_music
+    (Migrationen accounts 0018, billing 0005, chat 0057); ffmpeg
+  * Einstellungen › Audio: Mikrofon, Pegeltest, Probeaufnahme, Stilleprüfung
+    (Migration chat 0056)
+  * Kein Guthaben (HTTP 402) schaltet den Anbieter offline; DeepSeek-Prüfung
+  * Bilder: Zeitlimit ab Werk 20 min (IMAGE_TIMEOUT_SECONDS=1200)
+  * mgpt-ctl: Schalter on/off, providers set --kind/--base-url,
+    models set --capability
+  * Release-Notizen und Upgrade-Hinweise siehe docs/releases/0.4.3.md und NEWS
+
+ -- Joerg Bernau <joerg@bernau.family>  Tue, 15 Dec 2026 20:57:42 +0100
+
 multi-gpt (0.4.2) unstable; urgency=medium
 
   * Projekte als Ganzes teilen, einzelne Chats ausnehmen (Migration chat 0055)
