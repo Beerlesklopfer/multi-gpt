@@ -2,7 +2,7 @@
 # status: "done" | "partial" | "progress" | "planned"  (Texte dazu in i18n/*.toml;
 #   "progress" = in Arbeit, noch nicht veröffentlicht)
 # Beim Abschluss eines Meilensteins hier den Status ändern – Startseite und
-# Roadmap lesen beide aus dieser Datei. Stand: Version 0.4.2 (veröffentlicht).
+# Roadmap lesen beide aus dieser Datei. Stand: Version 0.4.3 (veröffentlicht).
 # steps: Arbeitspakete je Meilenstein (id, status, optional version = erschienen mit;
 #   version nur für veröffentlichte Versionen setzen).
 
@@ -686,6 +686,13 @@
     de = "Grenzen für Aufnahmelänge und Dateigröße"
     en = "Limits for recording length and file size"
 
+  [[milestones.steps]]
+    id = "M10-04"
+    status = "done"
+    version = "0.4.3"
+    de = "Audio-Einstellungen: Mikrofon wählen, Pegeltest, Probeaufnahme, Stilleprüfung"
+    en = "Audio settings: choose the microphone, level meter, test recording, silence check"
+
 [[milestones]]
   id = "11"
   status = "done"
@@ -693,8 +700,8 @@
     de = "Musik"
     en = "Music"
   [milestones.text]
-    de = "Umgesetzt (erscheint mit der nächsten Version): Songs lokal über den eigenen Modellserver (Eliezer mit MiniMax Music 3, bis 5 Minuten je Song) im Hintergrund erzeugen, als MP3 mit Höhenanhebung; Liedtext vom Nutzer oder vom Chatmodell, instrumental möglich. Jede Erzeugung speichert ihre Werte samt Seed: Neu erzeugen und weitere Varianten; für Bilder ebenso festgehalten."
-    en = "Done (ships with the next version): create songs locally via your own model server (Eliezer with MiniMax Music 3, up to 5 minutes per song) in the background, as MP3 with a treble lift; lyrics from the user or the chat model, instrumental possible. Every generation stores its values including the seed: regenerate and further variants; recorded for images too."
+    de = "Erschienen mit 0.4.3: Songs lokal über den eigenen Modellserver (Eliezer mit MiniMax Music 3, bis 5 Minuten je Song) im Hintergrund erzeugen, als MP3 mit Höhenanhebung; Liedtext vom Nutzer oder vom Chatmodell, instrumental möglich. Jede Erzeugung speichert ihre Werte samt Seed: Neu erzeugen und weitere Varianten; für Bilder ebenso festgehalten."
+    en = "Released with 0.4.3: create songs locally via your own model server (Eliezer with MiniMax Music 3, up to 5 minutes per song) in the background, as MP3 with a treble lift; lyrics from the user or the chat model, instrumental possible. Every generation stores its values including the seed: regenerate and further variants; recorded for images too."
 
 
 [[milestones]]
@@ -1054,8 +1061,8 @@
     de = "Ein eigener Modellserver in Rust für den Rechner mit der Grafikkarte löst LM Studio ab: Sprach-, Bild-, Musik-, Spracherkennungs-, Vorlese-, OCR- und Embedding-Modelle über OpenAI- und Anthropic-kompatible Schnittstellen und eine Verwaltungs-API wie die von LM Studio, mit Speicherschätzung, Warteschlange, Laden und Entladen. Eliezer ist ein eigenes, freies Projekt (github.com/Beerlesklopfer/eliezer, Debian-Paket mit ROCm). MultiGPT bindet ihn an; LM Studio bleibt als Anbieterart nutzbar."
     en = "An own model server written in Rust for the computer with the graphics card replaces LM Studio: chat, image, music, speech recognition, text-to-speech, OCR and embedding models behind OpenAI- and Anthropic-compatible interfaces and a management API like LM Studio's, with memory estimates, a queue, loading and unloading. Eliezer is a separate free project (github.com/Beerlesklopfer/eliezer, Debian package with ROCm). MultiGPT connects to it; LM Studio remains available as a provider type."
   [milestones.note]
-    de = "Angebunden mit 0.4.1 (Status, Modellliste, Chat, Embeddings, Bilder erzeugen und bearbeiten, Sprache, Speicherschätzung, Hub-Suche im Admin). Eliezer selbst (Version 0.6.0) erzeugt auch Musik; MultiGPT nutzt das noch nicht (Meilenstein 11). Offen: GPU-Vergabe über den Runner, die Meldung der Werkzeug-Fähigkeit durch Eliezer und eine eigene Anbieterart in MultiGPT."
-    en = "Connected with 0.4.1 (status, model list, chat, embeddings, creating and editing images, voice, memory estimates, hub search in the admin area). Eliezer itself (version 0.6.0) also makes music; MultiGPT does not use that yet (milestone 11). Open: GPU allocation via the runner, Eliezer reporting the tool capability, and a provider type of its own in MultiGPT."
+    de = "Angebunden mit 0.4.1 (Status, Modellliste, Chat, Embeddings, Bilder erzeugen und bearbeiten, Sprache, Speicherschätzung, Hub-Suche im Admin). Eliezer selbst (Version 0.6.0) erzeugt auch Musik; MultiGPT nutzt das seit 0.4.3 (Meilenstein 11). Offen: GPU-Vergabe über den Runner, die Meldung der Werkzeug-Fähigkeit durch Eliezer und eine eigene Anbieterart in MultiGPT."
+    en = "Connected with 0.4.1 (status, model list, chat, embeddings, creating and editing images, voice, memory estimates, hub search in the admin area). Eliezer itself (version 0.6.0) also makes music; MultiGPT uses it since 0.4.3 (milestone 11). Open: GPU allocation via the runner, Eliezer reporting the tool capability, and a provider type of its own in MultiGPT."
 
 [[milestones]]
   id = "17"

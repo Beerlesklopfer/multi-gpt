@@ -1,3 +1,27 @@
+multi-gpt (0.4.3) unstable; urgency=medium
+
+  Neu: Musik. Songs entstehen im Hintergrund auf dem eigenen Modellserver
+  Eliezer (MiniMax Music 3, bis 5 Minuten). Einrichten im Admin: Modell
+  music3 mit Fähigkeit „Musik“ (über „Fähigkeiten automatisch erkennen“),
+  Preis je Sekunde (audio_second) oder Konto „nur Tokens“, dann als
+  Standard-Musikmodell wählen. Das Rollenrecht „Musik erzeugen“ ist für
+  Verwalter und Erwachsene an. Neue Abhängigkeit ffmpeg (MP3).
+
+  Einstellungen › Audio: Mikrofon wählen, Pegeltest, Probeaufnahme. Die neue
+  Stilleprüfung (ab Werk an) schickt fast stumme Aufnahmen nicht mehr an die
+  Spracherkennung.
+
+  Kein Guthaben (HTTP 402) schaltet einen Anbieter jetzt offline. Bilder
+  warten ab Werk bis 20 Minuten (IMAGE_TIMEOUT_SECONDS=1200); ein eigener Wert
+  in /etc/multi-gpt/.env bleibt. Migrationen accounts 0018, billing 0005,
+  chat 0056 und 0057 laufen automatisch.
+
+  Wer einen Zwischenstand mit deploy.sh eingespielt hatte: Dieses Paket
+  ersetzt ihn vollständig. Ein älteres Paket darüber zu installieren ließ
+  Dateien des Zwischenstands liegen, die zu keinem Paket gehören.
+
+ -- Joerg Bernau <joerg@bernau.family>  Tue, 15 Dec 2026 20:27:25 +0100
+
 multi-gpt (0.4.2) unstable; urgency=medium
 
   Anmeldenamen: Groß- und Kleinschreibung zählen nicht mehr („Anna“ = „anna“).

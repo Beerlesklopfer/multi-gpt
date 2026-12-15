@@ -1,8 +1,8 @@
 ---
 title: "Funktionen"
 slug: "funktionen"
-description: "Was MultiGPT kann, Stand 0.4.2: Chat mit vielen Anbietern, lokale Modelle über den eigenen Modellserver Eliezer oder LM Studio, eigene Dokumente mit Zitaten, Websuche, Bilder, Sprache, Werkzeuge über MCP, Runner, Familienkonten mit Rollen und Budgets."
-lead: "Was MultiGPT heute kann, wie man es nutzt und wo die Grenzen liegen – Stand Version 0.4.2. Umgesetzt sind Chat mit vielen Anbietern, lokale Modelle über den eigenen Modellserver Eliezer oder LM Studio, eigene Dokumente mit Zitaten, Websuche, Bilder erzeugen und bearbeiten, Sprache, Werkzeuge über MCP, der Runner und Familienkonten mit Rollen und Budgets. Seit 0.4.2 auch Projekte teilen, Sicherung und die Verwaltung per mgpt-ctl. Musik ist umgesetzt und erscheint mit der nächsten Version; geplant sind Hintergrund-Aufträge und das eigentliche Scratchpad."
+description: "Was MultiGPT kann, Stand 0.4.3: Chat mit vielen Anbietern, lokale Modelle über den eigenen Modellserver Eliezer oder LM Studio, eigene Dokumente mit Zitaten, Websuche, Bilder, Sprache, Musik, Werkzeuge über MCP, Runner, Familienkonten mit Rollen und Budgets."
+lead: "Was MultiGPT heute kann, wie man es nutzt und wo die Grenzen liegen – Stand Version 0.4.3. Umgesetzt sind Chat mit vielen Anbietern, lokale Modelle über den eigenen Modellserver Eliezer oder LM Studio, eigene Dokumente mit Zitaten, Websuche, Bilder erzeugen und bearbeiten, Sprache, Werkzeuge über MCP, der Runner und Familienkonten mit Rollen und Budgets. Seit 0.4.2 auch Projekte teilen, Sicherung und die Verwaltung per mgpt-ctl. Seit 0.4.3 auch Musik. Geplant sind Hintergrund-Aufträge und das eigentliche Scratchpad."
 menus:
   main:
     weight: 10
@@ -188,6 +188,9 @@ Seit 0.4.1.
 - Erkennung und Vorlesen laufen lokal über Eliezer oder über OpenAI. Nötig sind je ein Modell
   für Spracherkennung und für Sprachausgabe.
 - Der Browser gibt das Mikrofon nur über HTTPS frei.
+- Seit 0.4.3 unter Einstellungen › Audio: Mikrofon wählen, Pegeltest und Probeaufnahme mit dem
+  erkannten Text. Fast stumme oder sehr kurze Aufnahmen gehen nicht an die Erkennung, die sonst
+  Text wie „Vielen Dank.“ erfindet (abschaltbar, Mindestpegel einstellbar).
 
 ## Werkzeuge
 
@@ -403,7 +406,7 @@ auf Wunsch täglich per Timer; Zurückspielen, Update und Entfernen beschreibt d
 
 {{< status "done" "11" >}}
 
-Erscheint mit der nächsten Version. Im Modus **„Musik erzeugen“** beschreibt man den Song (Stil,
+Seit 0.4.3. Im Modus **„Musik erzeugen“** beschreibt man den Song (Stil,
 Stimme, Instrumente, Tempo) und gibt den Liedtext mit Abschnitten wie `[verse]` und `[chorus]` ein –
 oder lässt ihn vom Chatmodell schreiben und ändert ihn danach. Instrumental geht ohne Text. Der Song
 entsteht im Hintergrund auf dem eigenen Modellserver Eliezer (MiniMax Music 3) und erscheint nach

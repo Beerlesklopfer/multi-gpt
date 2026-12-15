@@ -1,7 +1,7 @@
 ---
 title: "Features"
-description: "What MultiGPT does, as of 0.4.2: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, images, voice, tools via MCP, the runner, family accounts with roles and budgets."
-lead: "What MultiGPT does today, how to use it and where its limits are – as of version 0.4.2. Done: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, creating and editing images, voice, tools via MCP, the runner and family accounts with roles and budgets. Since 0.4.2 also sharing projects, backup and administration via mgpt-ctl. Music is done and ships with the next version; planned: background jobs and the actual scratchpad."
+description: "What MultiGPT does, as of 0.4.3: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, images, voice, music, tools via MCP, the runner, family accounts with roles and budgets."
+lead: "What MultiGPT does today, how to use it and where its limits are – as of version 0.4.3. Done: chat with many providers, local models via our own model server Eliezer or LM Studio, your own documents with citations, web search, creating and editing images, voice, tools via MCP, the runner and family accounts with roles and budgets. Since 0.4.2 also sharing projects, backup and administration via mgpt-ctl. Since 0.4.3 also music. Planned: background jobs and the actual scratchpad."
 menus:
   main:
     weight: 10
@@ -191,6 +191,9 @@ Since 0.4.1.
 - Recognition and read-aloud run locally via Eliezer or via OpenAI. You need one model for
   speech recognition and one for text-to-speech.
 - Browsers only allow the microphone over HTTPS.
+- Since 0.4.3 under Settings › Audio: pick the microphone, level meter and a test recording with
+  the recognised text. Nearly silent or very short recordings are not sent to recognition, which
+  otherwise invents text like "Vielen Dank." (can be switched off, minimum level adjustable).
 
 ## Tools
 
@@ -403,7 +406,7 @@ archive, daily via a timer if you like; the wiki describes restoring, upgrading 
 
 {{< status "done" "11" >}}
 
-Ships with the next version. In **"Create music"** mode you describe the song (style, voice,
+Since 0.4.3. In **"Create music"** mode you describe the song (style, voice,
 instruments, tempo) and enter the lyrics with sections like `[verse]` and `[chorus]` – or let the chat
 model write them and edit them afterwards. Instrumental works without lyrics. The song is made in the
 background on your own model server Eliezer (MiniMax Music 3) and shows up after a few minutes as an

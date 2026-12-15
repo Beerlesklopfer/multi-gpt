@@ -1,7 +1,7 @@
 ---
 title: "MultiGPT"
 description: "Self-hosted multi-AI chat system for families and households: your own data, many providers, one chat."
-eyebrow: "Self-hosted · in development · version 0.4.2"
+eyebrow: "Self-hosted · in development · version 0.4.3"
 headline: "One AI chat for the whole family – on your own server"
 lead: "MultiGPT is a web app for your home network that everyone in the household uses to chat with different AI models – from OpenAI, Anthropic and Google to local models on your own graphics card. Chats, accounts and API keys stay on your own server."
 pillarsTitle: "The idea behind it"
@@ -127,13 +127,25 @@ More under [features]({{< relref "features" >}}).
 - **Backup:** `mgpt-ctl backup` stores the database, media and configuration in one archive,
   daily via a timer if you like; installing, upgrading and removal are verified in a container.
 
-After that, background jobs and music are planned, see the [roadmap]({{< relref "roadmap" >}}).
+## New in 0.4.3
+
+
+- **Music:** create songs from a description and lyrics locally on your own model server Eliezer
+  (MiniMax Music 3, up to 5 minutes), lyrics also from the chat model, instrumental possible. The
+  song is made in the background and appears as an MP3 on the answer; with the stored seed it can
+  be repeated or varied, as versions of the answer like images.
+- **Audio settings:** pick the microphone, level meter and test recording; nearly silent
+  recordings no longer go to speech recognition, which otherwise invents text.
+- **Providers without credit** go offline instead of staying in the picker; images may take up
+  to 20 minutes by default.
+
+After that, background jobs and the actual scratchpad are planned, see the [roadmap]({{< relref "roadmap" >}}).
 
 ## Status
 
 It already runs for real with OpenAI and local models; the other cloud providers have mostly
 been tested with simulations so far. Installation and upgrade are verified on a fresh Debian 13
-in a container; the Docker build is untested. There is no Docker support for the runner, only Podman. Music and the actual scratchpad follow –
+in a container; the Docker build is untested. There is no Docker support for the runner, only Podman. Background jobs and the actual scratchpad follow –
 details in the [roadmap]({{< relref "roadmap" >}}).
 
 ## The tech in one sentence

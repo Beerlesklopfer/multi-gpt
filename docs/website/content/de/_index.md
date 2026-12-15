@@ -1,7 +1,7 @@
 ---
 title: "MultiGPT"
 description: "Selbst gehostetes Multi-KI-Chatsystem für Familie und Haushalt: eigene Daten, viele Anbieter, ein Chat."
-eyebrow: "Selbst gehostet · in Entwicklung · Version 0.4.2"
+eyebrow: "Selbst gehostet · in Entwicklung · Version 0.4.3"
 headline: "Ein KI-Chat für die ganze Familie – auf dem eigenen Server"
 lead: "MultiGPT ist eine Web-App für das Heimnetz, über die alle im Haushalt mit verschiedenen KI-Modellen chatten – von OpenAI über Anthropic und Google bis zu lokalen Modellen auf der eigenen Grafikkarte. Chats, Konten und API-Keys bleiben dabei auf dem eigenen Server."
 pillarsTitle: "Die Idee dahinter"
@@ -129,13 +129,25 @@ Mehr dazu unter [Funktionen]({{< relref "features" >}}).
 - **Sicherung:** `mgpt-ctl backup` legt Datenbank, Medien und Konfiguration in ein Archiv, auf
   Wunsch täglich per Timer; Installation, Update und Entfernen sind im Container geprüft.
 
-Geplant sind danach Hintergrund-Aufträge und Musik, siehe [Roadmap]({{< relref "roadmap" >}}).
+## Neu in 0.4.3
+
+
+- **Musik:** Songs aus Beschreibung und Liedtext lokal auf dem eigenen Modellserver Eliezer
+  erzeugen (MiniMax Music 3, bis 5 Minuten), Liedtext auch vom Chatmodell, instrumental möglich.
+  Der Song entsteht im Hintergrund und erscheint als MP3 an der Antwort; mit gespeichertem Seed
+  lässt er sich wiederholen oder abwandeln, wie bei Bildern als Versionen der Antwort.
+- **Audio-Einstellungen:** Mikrofon wählen, Pegeltest und Probeaufnahme; fast stumme Aufnahmen
+  gehen nicht mehr an die Spracherkennung, die sonst Text erfindet.
+- **Anbieter ohne Guthaben** gehen offline statt in der Auswahl zu bleiben; Bilder dürfen ab Werk
+  bis 20 Minuten brauchen.
+
+Geplant sind danach Hintergrund-Aufträge und das eigentliche Scratchpad, siehe [Roadmap]({{< relref "roadmap" >}}).
 
 ## Stand
 
 Mit OpenAI und lokalen Modellen läuft es bereits echt, die übrigen Cloud-Anbieter sind bisher
 überwiegend simuliert getestet; Installation und Update sind in einem frischen Debian 13 im
-Container geprüft, der Docker-Build ist ungetestet. Docker für den Runner gibt es nicht, nur Podman. Musik und
+Container geprüft, der Docker-Build ist ungetestet. Docker für den Runner gibt es nicht, nur Podman. Hintergrund-Aufträge und
 das eigentliche Scratchpad folgen – Details in der [Roadmap]({{< relref "roadmap" >}}).
 
 ## Technik in einem Satz
