@@ -31,6 +31,34 @@ Installation und alles Weitere beschreibt die
 [Installationsanleitung](https://multigpt.bernau.family/installation/).
 Jedes Paket liegt außerdem am [GitHub-Release](https://github.com/Beerlesklopfer/multi-gpt/releases).
 
+## MCP-Server
+
+MultiGPT ist selbst ein **MCP-Server** (Model Context Protocol): KI-Werkzeuge wie Claude Code,
+Claude Desktop oder andere MCP-Clients greifen damit auf ein MultiGPT-Konto zu.
+*MultiGPT also acts as an MCP server (Streamable HTTP at `/mcp/`) for external MCP clients.*
+
+- **Endpunkt:** `https://<server>/mcp/` (Streamable HTTP); für ältere Clients der
+  HTTP+SSE-Transport unter `/mcp/sse`. Code: `multigpt/node/` (`views.mcp_endpoint`, `sse.py`),
+  Tests: `tests/test_node_mcp.py`.
+- **Anmeldung:** API-Key des Kontos als Bearer-Token. Keys legt man auf der Seite „API-Keys“ an
+  oder mit `mgpt-ctl apikey create <konto> --name … --scopes chat.ask,docs.read`; der Key wird
+  einmal angezeigt und nur als Hash gespeichert, Rechte höchstens im Rahmen der Rolle.
+- **Werkzeuge je Scope:** Modelle fragen (`chat.ask`), Chats lesen (`chat.read`), Dokumente
+  suchen und lesen (`docs.read`), hochladen und löschen (`docs.write`), Indexierungsläufe
+  steuern und überwachen (`index.control`), erzeugte Dateien abholen (`files.read`), Werkzeuge
+  wie `create_pdf` direkt aufrufen (`tools.run`), Verbrauch abfragen (`usage.read`).
+  Jeder Aufruf steht im Audit-Log (ohne Inhalte), Aufrufe werden gedrosselt.
+
+Beispiel für Claude Code:
+
+```sh
+claude mcp add --transport http multigpt https://<server>/mcp/ \
+  --header "Authorization: Bearer <API-Key>"
+```
+
+Umgekehrt kann MultiGPT im Chat auch selbst fremde MCP-Server als Werkzeuge nutzen
+(Verwaltung unter „MCP-Server“ im Admin, Code in `multigpt/chat/mcp/`).
+
 ## Entwicklung
 
 Voraussetzungen: Debian 13 (oder ähnlich), Python 3.12+, PostgreSQL mit pgvector
